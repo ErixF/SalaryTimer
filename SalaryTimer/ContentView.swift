@@ -31,7 +31,20 @@ struct ContentView: View {
     @State private var showsHiddenTools = false
     /// True when iOS presents bars on the side (Duo outer display, Duo inner landscape).
     /// The action buttons then move into the side bar.
-    @State private var barsOnSide = false
+    /// Where iOS prefers a vertical bar in this context (`nil` = none).
+    @Environment(\.toolbarVerticalEdge) private var verticalEdge
+    /// The wider of the Meter's leading/trailing safe-area insets; a side bar adds its width (~84pt).
+    @State private var sideInset: CGFloat = 0
+    private let minimumSideBarInset: CGFloat = 44
+
+    /// True when iOS presents bars vertically on the side (Duo outer display, Duo inner landscape).
+    /// Computed on every render rather than stored: a stored copy went stale when switching from
+    /// the outer to the inner display (both signals said "side bar", the copy stayed false until a
+    /// rotation). Side insets only count at regular height: iPhone landscape (the black meter) has
+    /// Dynamic Island insets on both sides but no side bar.
+    private var barsOnSide: Bool {
+        verticalEdge != nil || (verticalSizeClass != .compact && sideInset >= minimumSideBarInset)
+    }
     @State private var resetTapCount = 0
     @State private var lastResetTapDate: Date? = nil
     @State private var titleIndex = 0
@@ -112,14 +125,6 @@ struct ContentView: View {
                     AmbientBackground(state: state)
                         .ignoresSafeArea()
 
-                    // Side insets only count at regular height: iPhone landscape (the black
-                    // meter) has Dynamic Island insets on both sides but no side bar.
-                    VerticalBarProbe(
-                        isVertical: $barsOnSide,
-                        sideInset: verticalSizeClass == .compact
-                            ? 0
-                            : max(geo.safeAreaInsets.leading, geo.safeAreaInsets.trailing)
-                    )
 
                     // Toast sits at the top; when half-folded in landscape, over the left half so
                     // it never floats on the hinge. Kept above the Meter content (the state chip
@@ -148,6 +153,12 @@ struct ContentView: View {
                         }
                     }
                 }
+            }
+            // Re-read on every display switch, fold and rotation.
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing)
+            } action: { inset in
+                sideInset = inset
             }
             .toolbar {
                 if barsOnSide && verticalSizeClass != .compact {
@@ -1146,30 +1157,6 @@ private struct GoalCard: View {
     }
 }
 
-
-/// Reports whether iOS is presenting bars vertically on the side (iPhone Duo).
-/// `toolbarVerticalEdge` is only the size class's *preferred* edge: after switching from the outer
-/// to the inner display the system can still show a side bar while it reads nil. A side bar also
-/// insets the content by its width (~80pt), so either signal counts. The inset changes on every
-/// display switch, fold and rotation, so this re-evaluates each time. (The env value is still
-/// needed on the Alternative Look Home, where the side bar exists only because of our items.)
-private struct VerticalBarProbe: View {
-    @Binding var isVertical: Bool
-    /// The wider of the leading/trailing safe-area insets of the Meter.
-    let sideInset: CGFloat
-
-    @Environment(\.toolbarVerticalEdge) private var verticalEdge
-
-    private let minimumSideBarInset: CGFloat = 44
-
-    var body: some View {
-        Color.clear
-            .allowsHitTesting(false)
-            .onChange(of: verticalEdge != nil || sideInset >= minimumSideBarInset, initial: true) { _, vertical in
-                isVertical = vertical
-            }
-    }
-}
 
 private struct StatTile: View {
     let label: String
