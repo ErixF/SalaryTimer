@@ -225,13 +225,8 @@ struct ContentView: View {
 
                 if barsOnSide {
                     // Buttons live in the side bar; only the notice or hint stays in the content.
-                    if showsSetupNotice {
-                        setupNotice
-                            .padding(.top, 12)
-                    } else if showsFirstUseHint {
-                        firstUseHint
-                            .padding(.top, 12)
-                    }
+                    hintSlot(alignment: .topLeading)
+                        .padding(.top, 12)
                     Spacer(minLength: 0)
                 } else {
                     Spacer(minLength: 18)
@@ -310,13 +305,8 @@ struct ContentView: View {
 
             VStack(spacing: 0) {
                 infoCards(now: now)
-                if showsSetupNotice {
-                    setupNotice
-                        .padding(.top, 12)
-                } else if showsFirstUseHint {
-                    firstUseHint
-                        .padding(.top, 12)
-                }
+                hintSlot(alignment: .topLeading)
+                    .padding(.top, 12)
             }
             .padding(.horizontal, 20)
             .frame(width: rightWidth)
@@ -417,22 +407,31 @@ struct ContentView: View {
 
     private func detailCard(now: Date) -> some View {
         let netHourly = earningPerSecond * 3600
-        return VStack(spacing: 5) {
+        // Always two lines, so starting or stopping never changes the card's height.
+        return VStack(alignment: .leading, spacing: 5) {
             if let start = timerStore.sessionStartDate {
                 Text("Started \(start.formatted(.dateTime.hour().minute().second()))")
+            } else {
+                Text("Not started yet")
+                    .foregroundStyle(.tertiary)
             }
-            if netHourly <= 0 {
+            Group {
+                if netHourly <= 0 {
                 Text(ValueLabels.noIncome)
             } else if rates.hasDeductions {
                 Text("Take-home \(amountText(netHourly))/hr after \(ValueLabels.deductions(rates.deduction))")
             } else {
                 Text("Gross \(amountText(netHourly))/hr — \(ValueLabels.noDeductions.lowercased())")
+                }
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
+        .multilineTextAlignment(.leading)
+        // Leading, like the goal card and tiles around it.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .contentCard(cornerRadius: 16)
@@ -466,16 +465,8 @@ struct ContentView: View {
     /// The hint slot is always present so buttons sit at the same height in every state.
     private var controlSection: some View {
         VStack(spacing: 0) {
-            // Setup notice (Idle, income missing) wins over the first-use hint.
-            ZStack(alignment: .bottom) {
-                if showsSetupNotice {
-                    setupNotice
-                } else if showsFirstUseHint {
-                    firstUseHint
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: hintSlotHeight, maxHeight: hintSlotHeight, alignment: .bottom)
-            .padding(.bottom, 7)
+            hintSlot(alignment: .bottom)
+                .padding(.bottom, 7)
 
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
@@ -508,16 +499,29 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.2), value: state)
     }
 
+    /// Fixed-height slot for the setup notice (wins) or the first-use hint, so nothing moves when
+    /// either appears. Centred over the buttons; leading under the cards in side-bar layouts.
+    private func hintSlot(alignment: Alignment) -> some View {
+        ZStack(alignment: alignment) {
+            if showsSetupNotice {
+                setupNotice
+            } else if showsFirstUseHint {
+                firstUseHint(leading: alignment != .bottom)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: hintSlotHeight, maxHeight: hintSlotHeight, alignment: alignment)
+    }
+
     /// Until the first archive, while there's a session to save.
     private var showsFirstUseHint: Bool { state != .idle && !hasArchived }
 
-    private var firstUseHint: some View {
+    private func firstUseHint(leading: Bool) -> some View {
         Text(state == .running
              ? "“Stop & Archive” saves this session to Records and resets the meter."
              : "“Archive & Reset” saves this session to Records and resets the meter.")
             .font(.footnote)
             .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(leading ? .leading : .center)
             .lineLimit(2)
             .minimumScaleFactor(0.85)
     }
