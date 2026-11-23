@@ -838,6 +838,17 @@ private struct HiddenToolsSheet: View {
     /// Last action taken, shown at the top since the sheet stays open until Done.
     @State private var confirmation: String?
 
+    /// Lists tint row icons with the accent colour even for destructive buttons, so the icon is
+    /// coloured explicitly to match the red text.
+    private func destructiveLabel(_ title: String, systemImage: String) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(.red)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -865,7 +876,7 @@ private struct HiddenToolsSheet: View {
                 } header: {
                     Text("First Use")
                 } footer: {
-                    Text("A first-time user sees the welcome screen on first launch, and the hint while a session is open until their first Stop & Archive.")
+                    Text("A first-time user sees onboarding on first launch, and the hint while a session is open until their first Stop & Archive.")
                 }
 
                 Section {
@@ -873,12 +884,12 @@ private struct HiddenToolsSheet: View {
                         DebugSampleData.insert(into: modelContext)
                         confirmation = "Sample records added"
                     }
-                    Button("Remove Sample Records", systemImage: "minus.rectangle", role: .destructive) {
+                    Button(role: .destructive) {
                         DebugSampleData.remove(from: modelContext)
                         confirmation = "Sample records removed"
+                    } label: {
+                        destructiveLabel("Remove Sample Records", systemImage: "minus.rectangle")
                     }
-                    // Red icon too, not just the text.
-                    .tint(.red)
                 } header: {
                     Text("Sample Data")
                 } footer: {
@@ -886,10 +897,11 @@ private struct HiddenToolsSheet: View {
                 }
 
                 Section {
-                    Button("Reset App", systemImage: "arrow.counterclockwise", role: .destructive) {
+                    Button(role: .destructive) {
                         confirmsReset = true
+                    } label: {
+                        destructiveLabel("Reset App", systemImage: "arrow.counterclockwise")
                     }
-                    .tint(.red)
                 } footer: {
                     Text("Saves any metered time to Records, resets the meter, clears income, deductions and goal, and shows onboarding again.")
                 }
