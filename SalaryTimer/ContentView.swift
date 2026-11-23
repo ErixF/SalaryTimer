@@ -112,7 +112,14 @@ struct ContentView: View {
                     AmbientBackground(state: state)
                         .ignoresSafeArea()
 
-                    VerticalBarProbe(isVertical: $barsOnSide)
+                    // Side insets only count at regular height: iPhone landscape (the black
+                    // meter) has Dynamic Island insets on both sides but no side bar.
+                    VerticalBarProbe(
+                        isVertical: $barsOnSide,
+                        sideInset: verticalSizeClass == .compact
+                            ? 0
+                            : max(geo.safeAreaInsets.leading, geo.safeAreaInsets.trailing)
+                    )
 
                     // Toast sits at the top; when half-folded in landscape, over the left half so
                     // it never floats on the hinge. Kept above the Meter content (the state chip
@@ -1141,14 +1148,24 @@ private struct GoalCard: View {
 
 
 /// Reports whether iOS is presenting bars vertically on the side (iPhone Duo).
+/// `toolbarVerticalEdge` is only the size class's *preferred* edge: after switching from the outer
+/// to the inner display the system can still show a side bar while it reads nil. A side bar also
+/// insets the content by its width (~80pt), so either signal counts. The inset changes on every
+/// display switch, fold and rotation, so this re-evaluates each time. (The env value is still
+/// needed on the Alternative Look Home, where the side bar exists only because of our items.)
 private struct VerticalBarProbe: View {
     @Binding var isVertical: Bool
+    /// The wider of the leading/trailing safe-area insets of the Meter.
+    let sideInset: CGFloat
+
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
+
+    private let minimumSideBarInset: CGFloat = 44
 
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
-            .onChange(of: verticalEdge != nil, initial: true) { _, vertical in
+            .onChange(of: verticalEdge != nil || sideInset >= minimumSideBarInset, initial: true) { _, vertical in
                 isVertical = vertical
             }
     }
