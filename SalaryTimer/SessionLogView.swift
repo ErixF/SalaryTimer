@@ -188,7 +188,7 @@ private struct AllRecordsList: View {
             ContentUnavailableView(
                 "No records yet",
                 systemImage: "tray",
-                description: Text("Pause the meter and tap Archive & Reset to save a session here.")
+                description: Text("Tap Stop & Archive on the Meter to save a session here.")
             )
         }
     }

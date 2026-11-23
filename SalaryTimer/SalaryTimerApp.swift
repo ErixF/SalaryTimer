@@ -317,20 +317,30 @@ struct GroupedCard<Content: View>: View {
     }
 }
 
-/// Green-tinted glass confirmation pill, shown at the top of a screen. Taps pass through.
+/// Green-tinted glass confirmation pill, shown at the top of a screen. Taps pass through, unless
+/// it carries an Undo button.
 struct ToastView: View {
     let message: String
+    var undo: (@MainActor () -> Void)? = nil
 
     var body: some View {
-        Label(message, systemImage: "checkmark.circle.fill")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.primary)
-            .symbolRenderingMode(.multicolor)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 11)
-            .glassEffect(.regular.tint(.green.opacity(0.25)), in: .capsule)
-            .padding(.top, 8)
-            .allowsHitTesting(false)
+        HStack(spacing: 12) {
+            Label(message, systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.primary)
+                .symbolRenderingMode(.multicolor)
+            if let undo {
+                Button("Undo") { undo() }
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.green)
+                    .buttonStyle(.plain)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 11)
+        .glassEffect(.regular.tint(.green.opacity(0.25)), in: .capsule)
+        .padding(.top, 8)
+        .allowsHitTesting(undo != nil)
     }
 }
 

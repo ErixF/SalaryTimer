@@ -20,7 +20,7 @@ struct ContentView: View {
     @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
     @AppStorage(ProfileKeys.superMinimalLandscape) private var superMinimalLandscape = false
 
-    /// Set after the first successful Archive & Reset; hides the first-use hint for good.
+    /// Set after the first successful Stop & Archive / Archive & Reset; hides the first-use hint for good.
     @AppStorage("meter.hasArchived") private var hasArchived = false
     @AppStorage(ProfileKeys.hasSeenWelcome) private var hasSeenWelcome = false
 
@@ -53,6 +53,10 @@ struct ContentView: View {
     /// Start gate: income fields that were empty when Start/Resume was tapped.
     @State private var missingFields: [RateCalculator.MissingIncomeField] = []
     @State private var showsStartGate = false
+    /// Running → Stop & Archive asks first (anchored to the button, like Photos' Delete Photo).
+    @State private var confirmsStop = false
+    /// Undo for the "Saved to Records" toast; cleared when the toast goes away.
+    @State private var toastUndo: (@MainActor () -> Void)? = nil
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -85,6 +89,7 @@ struct ContentView: View {
     @ScaledMetric(relativeTo: .body) private var timerSize: CGFloat = 17
     @ScaledMetric(relativeTo: .footnote) private var rateSize: CGFloat = 13
     private let toastDuration: Duration = .milliseconds(2600)
+    private let undoToastDuration: Duration = .seconds(5)
     private let titleOptions = [
         "Getting Paid to Exist",
         "Clocking In to Breathe",
@@ -173,6 +178,15 @@ struct ContentView: View {
             .sheet(isPresented: $showsHiddenTools) {
                 HiddenToolsSheet(hasArchived: $hasArchived, hasSeenWelcome: $hasSeenWelcome, onResetApp: { resetApp() })
             }
+            // Undo only applies to the record just saved; starting again retires it.
+            .onChange(of: state) { _, newState in
+                guard newState != .idle, toastUndo != nil else { return }
+                toastTask?.cancel()
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    toastMessage = nil
+                    toastUndo = nil
+                }
+            }
             .alert("Set your income first", isPresented: $showsStartGate) {
                 Button(startGateSetTitle) {
                     if let first = missingFields.first { openSettings(for: first) }
@@ -214,7 +228,7 @@ struct ContentView: View {
                     if showsSetupNotice {
                         setupNotice
                             .padding(.top, 12)
-                    } else if state == .paused && !hasArchived {
+                    } else if showsFirstUseHint {
                         firstUseHint
                             .padding(.top, 12)
                     }
@@ -299,7 +313,7 @@ struct ContentView: View {
                 if showsSetupNotice {
                     setupNotice
                         .padding(.top, 12)
-                } else if state == .paused && !hasArchived {
+                } else if showsFirstUseHint {
                     firstUseHint
                         .padding(.top, 12)
                 }
@@ -448,7 +462,7 @@ struct ContentView: View {
 
     // MARK: - Controls
 
-    /// Idle = Start. Running = Pause. Paused = Resume + Archive & Reset.
+    /// Idle = Start. Running = Pause + Stop & Archive (asks first). Paused = Resume + Archive & Reset.
     /// The hint slot is always present so buttons sit at the same height in every state.
     private var controlSection: some View {
         VStack(spacing: 0) {
@@ -456,7 +470,7 @@ struct ContentView: View {
             ZStack(alignment: .bottom) {
                 if showsSetupNotice {
                     setupNotice
-                } else if state == .paused && !hasArchived {
+                } else if showsFirstUseHint {
                     firstUseHint
                 }
             }
@@ -474,12 +488,16 @@ struct ContentView: View {
                         meterButton("Pause", systemImage: "pause.fill", prominentTint: .orange) {
                             timerStore.pause()
                         }
+                        meterButton("Stop & Archive", systemImage: "stop.fill") {
+                            confirmsStop = true
+                        }
+                        .modifier(StopConfirmation(isPresented: $confirmsStop, onConfirm: { stopAndArchive() }))
                     case .paused:
                         meterButton("Resume", systemImage: "play.fill", prominentTint: .green) {
                             attemptStart()
                         }
                         meterButton("Archive & Reset", systemImage: "archivebox.fill") {
-                            archiveAndReset()
+                            stopAndArchive()
                         }
                     }
                 }
@@ -490,8 +508,13 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.2), value: state)
     }
 
+    /// Until the first archive, while there's a session to save.
+    private var showsFirstUseHint: Bool { state != .idle && !hasArchived }
+
     private var firstUseHint: some View {
-        Text("“Archive & Reset” saves the current numbers to Records and resets the meter.")
+        Text(state == .running
+             ? "“Stop & Archive” saves this session to Records and resets the meter."
+             : "“Archive & Reset” saves this session to Records and resets the meter.")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
@@ -510,17 +533,19 @@ struct ContentView: View {
                     .tint(.blue)
             }
         } else if state == .running {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button("Pause", systemImage: "pause.fill") { timerStore.pause() }
                     .buttonStyle(.glassProminent)
                     .tint(.orange)
+                Button("Stop & Archive", systemImage: "stop.fill") { confirmsStop = true }
+                    .modifier(StopConfirmation(isPresented: $confirmsStop, onConfirm: { stopAndArchive() }))
             }
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Resume", systemImage: "play.fill") { attemptStart() }
                     .buttonStyle(.glassProminent)
                     .tint(.green)
-                Button("Archive & Reset", systemImage: "archivebox.fill") { archiveAndReset() }
+                Button("Archive & Reset", systemImage: "archivebox.fill") { stopAndArchive() }
             }
         }
     }
@@ -607,10 +632,13 @@ struct ContentView: View {
         return "\(titles) aren't set. The meter would stay at \(zero)."
     }
 
-    private func archiveAndReset() {
-        guard let session = timerStore.archiveAndReset(in: modelContext) else { return }
+    /// Stop & Archive (Running, after the confirmation) or Archive & Reset (Paused).
+    private func stopAndArchive() {
+        guard let archived = timerStore.stopAndArchive(in: modelContext) else { return }
         hasArchived = true
-        showToast("Saved to Records — \(amountText(session.totalEarned))")
+        showToast("Saved to Records — \(amountText(archived.record.totalEarned))", undo: {
+            timerStore.undoArchive(archived, in: modelContext)
+        })
     }
 
     // MARK: - Toast
@@ -618,21 +646,33 @@ struct ContentView: View {
     @ViewBuilder
     private var toast: some View {
         if let toastMessage {
-            ToastView(message: toastMessage)
+            ToastView(message: toastMessage, undo: toastUndo.map { undo in
+                {
+                    toastTask?.cancel()
+                    undo()
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        self.toastMessage = nil
+                        toastUndo = nil
+                    }
+                }
+            })
                 .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
-    private func showToast(_ message: String) {
+    private func showToast(_ message: String, undo: (@MainActor () -> Void)? = nil) {
         toastTask?.cancel()
         withAnimation(.spring(duration: 0.35)) {
             toastMessage = message
+            toastUndo = undo
         }
         toastTask = Task {
-            try? await Task.sleep(for: toastDuration)
+            // Long enough to reach Undo.
+            try? await Task.sleep(for: undo == nil ? toastDuration : undoToastDuration)
             guard !Task.isCancelled else { return }
             withAnimation(.easeInOut(duration: 0.3)) {
                 toastMessage = nil
+                toastUndo = nil
             }
         }
     }
@@ -653,7 +693,6 @@ struct ContentView: View {
             goalText: { Money.string($0, symbol: currencySymbol, fractionDigits: 0...2) },
             onPrimaryAction: {
                 // Landscape's only action; no Start gate here (everything else needs portrait).
-                // Archive & Reset lives only in portrait Paused.
                 if state == .running {
                     timerStore.pause()
                 } else {
@@ -719,6 +758,21 @@ struct ContentView: View {
 }
 
 // MARK: - Components
+
+/// Stop & Archive while Running asks first. Attached to the button itself, so iOS shows it as a
+/// popover anchored to that button (like Photos' Delete Photo) instead of an alert.
+private struct StopConfirmation: ViewModifier {
+    @Binding var isPresented: Bool
+    let onConfirm: @MainActor () -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Stop & Archive?", isPresented: $isPresented, titleVisibility: .hidden) {
+            Button("Stop & Archive", role: .destructive) { onConfirm() }
+        } message: {
+            Text("This will stop the meter, save this session to Records and reset the meter, all in one go.")
+        }
+    }
+}
 
 /// Ready / Running / Paused. Only the word "Running" pulses, and not under Reduce Motion.
 private struct StateChip: View {
@@ -806,7 +860,7 @@ private struct HiddenToolsSheet: View {
                 } header: {
                     Text("First Use")
                 } footer: {
-                    Text("A first-time user sees the welcome screen on first launch, and the hint when pausing until their first Archive & Reset.")
+                    Text("A first-time user sees the welcome screen on first launch, and the hint while a session is open until their first Stop & Archive.")
                 }
 
                 Section {

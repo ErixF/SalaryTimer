@@ -204,26 +204,70 @@ final class SalaryTimerStore {
     /// Running → Paused. Locks in the current segment.
     func pause(at now: Date = .now) {
         guard state == .running else { return }
-        lockedDuration = elapsed(at: now)
-        lockedNet = netEarned(at: now)
-        lockedGross = grossEarned(at: now)
-        segmentStartDate = nil
+        lockCurrentSegment(at: now)
         state = .paused
         persist()
         stopRefreshLoop()
         updateLiveActivity(at: now)
     }
 
-    /// Paused → Idle. Saves the session to Records and returns it, or `nil` if nothing was metered.
+    /// Folds the running segment into the locked totals (same math as a Pause).
+    private func lockCurrentSegment(at now: Date) {
+        lockedDuration = elapsed(at: now)
+        lockedNet = netEarned(at: now)
+        lockedGross = grossEarned(at: now)
+        segmentStartDate = nil
+    }
+
+    /// What Undo needs to put a just-archived session back (as Paused).
+    struct ArchivedSession {
+        let record: SalarySession
+        let sessionStartDate: Date?
+        let lockedDuration: TimeInterval
+        let lockedNet: Double
+        let lockedGross: Double
+    }
+
+    /// Running or Paused → Idle. While running, the current segment is locked in exactly like a
+    /// Pause first. Saves the session to Records and returns what Undo needs, or `nil` if nothing
+    /// was metered (the meter still resets).
     @discardableResult
-    func archiveAndReset(in context: ModelContext, at now: Date = .now) -> SalarySession? {
-        guard state == .paused else { return nil }
-        let session = makeSession(endDate: now)
-        if let session {
-            context.insert(session)
+    func stopAndArchive(in context: ModelContext, at now: Date = .now) -> ArchivedSession? {
+        guard state != .idle else { return nil }
+        if state == .running {
+            lockCurrentSegment(at: now)
         }
+        let snapshot = (sessionStartDate, lockedDuration, lockedNet, lockedGross)
+        guard let session = makeSession(endDate: now) else {
+            clearSession()
+            return nil
+        }
+        context.insert(session)
         clearSession()
-        return session
+        return ArchivedSession(
+            record: session,
+            sessionStartDate: snapshot.0,
+            lockedDuration: snapshot.1,
+            lockedNet: snapshot.2,
+            lockedGross: snapshot.3
+        )
+    }
+
+    /// Undo of Stop & Archive / Archive & Reset: removes the record and restores the session as
+    /// Paused with its locked totals (nothing is recomputed from the current rate).
+    func undoArchive(_ archived: ArchivedSession, in context: ModelContext) {
+        guard state == .idle else { return }
+        context.delete(archived.record)
+        sessionStartDate = archived.sessionStartDate
+        segmentStartDate = nil
+        lockedDuration = archived.lockedDuration
+        lockedNet = archived.lockedNet
+        lockedGross = archived.lockedGross
+        segmentNetPerSecond = 0
+        segmentGrossPerSecond = 0
+        state = .paused
+        persist()
+        startOrUpdateLiveActivity(at: .now)
     }
 
     /// Hidden full reset: saves any metered time, then returns to Idle and ends all Live Activities.

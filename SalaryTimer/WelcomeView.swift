@@ -42,7 +42,7 @@ struct WelcomeView: View {
                         symbol: "play.circle.fill",
                         color: .blue,
                         title: "Start when you clock in",
-                        text: "Pause for breaks. Archive & Reset saves the session to Records."
+                        text: "Pause for breaks. Stop & Archive saves the session to Records."
                     )
                     featureRow(
                         symbol: "timer",
