@@ -54,7 +54,7 @@ struct SessionLogView: View {
     private func segmentedLayout(topInset: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if isEmbedded {
-                Text(segment == .all ? "All Records" : "Top 10")
+                Text(segment == .all ? "All Records" : "Top 10 Sessions")
                     .font(.largeTitle.bold())
                     .padding(.horizontal, 20)
                     .padding(.top, max(8, minimumTopClearance - topInset))
@@ -63,7 +63,7 @@ struct SessionLogView: View {
 
             Picker("", selection: $segment) {
                 Text("All Records").tag(Segment.all)
-                Text("Top 10").tag(Segment.top)
+                Text("Top 10 Sessions").tag(Segment.top)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 20)
@@ -77,7 +77,7 @@ struct SessionLogView: View {
                 TopTenList(currencySymbol: currencySymbol)
             }
         }
-        .navigationTitle(segment == .all ? "All Records" : "Top 10")
+        .navigationTitle(segment == .all ? "All Records" : "Top 10 Sessions")
         .navigationBarTitleDisplayMode(.large)
     }
 
@@ -96,7 +96,7 @@ struct SessionLogView: View {
             Color.clear
                 .frame(width: fold.width + clearance * 2)
 
-            pane("Top 10") {
+            pane("Top 10 Sessions") {
                 TopTenList(currencySymbol: currencySymbol)
             }
             .frame(width: max(0, size.width - fold.maxX - clearance))
@@ -271,8 +271,8 @@ private struct MonthSelector: View {
 
             stepButton("chevron.right", label: "Next month", target: newer)
         }
-        // The chevron glyphs sit on the 20pt content edge.
-        .padding(.horizontal, 12)
+        // The glass circles' outer edges sit on the 20pt content edge, like the cards.
+        .padding(.horizontal, 20)
         .padding(.bottom, 4)
     }
 
@@ -282,11 +282,12 @@ private struct MonthSelector: View {
         } label: {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
-                .frame(width: 36, height: 36)
-                .contentShape(Rectangle())
+                .frame(width: 30, height: 30)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(target == nil ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.secondary))
+        // Liquid Glass like the app's other controls; the style dims itself when disabled.
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.regular)
         .disabled(target == nil)
         .accessibilityLabel(label)
     }
