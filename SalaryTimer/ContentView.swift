@@ -846,15 +846,16 @@ private struct HiddenToolsSheet: View {
                         .foregroundStyle(.green)
                 }
 
-                #if DEBUG
+                // Testing tools: shown in every build for now (Hidden Tools is hidden anyway).
+                // Remove these two sections before the App Store submission.
                 Section {
                     Button("Show First-Use Hint", systemImage: "lightbulb") {
                         hasArchived = false
-                        confirmation = "First-use hint will show on next pause"
+                        confirmation = "First-use hint will show during the next session"
                     }
-                    Button("Show Welcome on Next Launch", systemImage: "hand.wave") {
+                    Button("Show Onboarding on Next Launch", systemImage: "hand.wave") {
                         hasSeenWelcome = false
-                        confirmation = "Welcome will show on next launch"
+                        confirmation = "Onboarding will show on next launch"
                     }
                     Button("Mark as Returning User", systemImage: "person.crop.circle.badge.checkmark") {
                         hasArchived = true
@@ -876,19 +877,21 @@ private struct HiddenToolsSheet: View {
                         DebugSampleData.remove(from: modelContext)
                         confirmation = "Sample records removed"
                     }
+                    // Red icon too, not just the text.
+                    .tint(.red)
                 } header: {
                     Text("Sample Data")
                 } footer: {
                     Text("Removing only deletes sample records, never real sessions.")
                 }
-                #endif
 
                 Section {
                     Button("Reset App", systemImage: "arrow.counterclockwise", role: .destructive) {
                         confirmsReset = true
                     }
+                    .tint(.red)
                 } footer: {
-                    Text("Saves any metered time to Records, resets the meter, clears income, deductions and goal, and shows the welcome screen again.")
+                    Text("Saves any metered time to Records, resets the meter, clears income, deductions and goal, and shows onboarding again.")
                 }
             }
             .navigationTitle("Hidden Tools")

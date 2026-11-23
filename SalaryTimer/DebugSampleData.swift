@@ -5,11 +5,11 @@
 //  Created by Eric Feng on 10/30/26.
 //
 
-#if DEBUG
 import SwiftUI
 import SwiftData
 
-/// Debug-only sample records for checking Records grouping, totals, and the section index.
+/// Sample records for checking Records grouping, totals, and the section index. Offered in every
+/// build from Hidden Tools for now; remove before the App Store submission.
 /// Sample ids are remembered so they can be removed without touching real sessions.
 enum DebugSampleData {
     private static let idsKey = "debug.sampleRecordIDs"
@@ -69,5 +69,3 @@ enum DebugSampleData {
         UserDefaults.standard.stringArray(forKey: idsKey) ?? []
     }
 }
-
-#endif
