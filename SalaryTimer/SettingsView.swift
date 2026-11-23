@@ -112,6 +112,7 @@ struct SettingsView: View {
     private var rootList: some View {
         List(selection: $selection) {
             statusSection
+            finishSetupSection
 
             Section {
                 paneRow(.currency, title: "Currency", symbol: "dollarsign", color: .green, value: currencySymbol)
@@ -337,6 +338,52 @@ struct SettingsView: View {
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
             .listRowBackground(Color.orange.opacity(colorScheme == .dark ? 0.2 : 0.14))
+        }
+    }
+
+    /// Income still missing ("Set Up Later" in onboarding): an orange row at the top that opens
+    /// Income on the first missing field. Hidden while running (inputs are locked then).
+    @ViewBuilder
+    private var finishSetupSection: some View {
+        if !rates.isIncomeSet && !isLocked {
+            Section {
+                Button {
+                    openIncomeSetup()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(.orange)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Finish Setting Up")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text("Add your income so the meter can count.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Color.orange.opacity(colorScheme == .dark ? 0.2 : 0.14))
+            }
+        }
+    }
+
+    private func openIncomeSetup() {
+        let field = rates.missingFields.first?.settingsField ?? .hourlyRate
+        selection = .income
+        Task {
+            // Wait for the Income page to appear before focusing its field.
+            try? await Task.sleep(for: .milliseconds(550))
+            focusedField = field
         }
     }
 

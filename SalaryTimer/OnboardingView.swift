@@ -296,11 +296,66 @@ struct OnboardingView: View {
         }
     }
 
-    /// Filled in by the next phase (real chips and button pills).
+    /// The main flow, shown with the Meter's real state chips and button colours.
     private var howItWorksPage: some View {
         VStack(alignment: .leading, spacing: 20) {
             pageTitle("How it works")
+
+            VStack(spacing: 0) {
+                flowRow(state: .idle, caption: "Clock in.", pills: [
+                    .init(title: "Start", symbol: "play.fill", tint: .blue)
+                ])
+                Divider().padding(.vertical, 14)
+                flowRow(state: .running, caption: "Take a break, or stop.", pills: [
+                    .init(title: "Pause", symbol: "pause.fill", tint: .orange),
+                    .init(title: "Stop & Archive", symbol: "stop.fill", tint: nil)
+                ])
+                Divider().padding(.vertical, 14)
+                flowRow(state: .paused, caption: "Archive & Reset saves it to Records.", pills: [
+                    .init(title: "Resume", symbol: "play.fill", tint: .green),
+                    .init(title: "Archive & Reset", symbol: "archivebox.fill", tint: nil)
+                ])
+            }
+            .padding(18)
+            .contentCard(cornerRadius: 20)
+
+            Text("Everything stays on your device.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
         }
+    }
+
+    private struct Pill: Hashable {
+        let title: String
+        let symbol: String
+        /// `nil` = plain glass (secondary actions), like on the Meter.
+        let tint: Color?
+    }
+
+    private func flowRow(state: MeterState, caption: String, pills: [Pill]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                StateChip(state: state)
+                ForEach(pills, id: \.self) { pill in
+                    Label(pill.title, systemImage: pill.symbol)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .foregroundStyle(pill.tint == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .glassEffect(pill.tint.map { .regular.tint($0) } ?? .regular, in: .capsule)
+                }
+            }
+            .minimumScaleFactor(0.8)
+            .accessibilityHidden(true)
+            Text(caption)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(pills.map(\.title).formatted(.list(type: .or))). \(caption)")
     }
 
     // MARK: - Pieces
