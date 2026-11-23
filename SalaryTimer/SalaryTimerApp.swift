@@ -40,9 +40,8 @@ struct RootTabView: View {
     @State private var settingsResetID = UUID()
     /// Lets the Meter open Settings on a specific row (Start gate, setup notice).
     @State private var settingsRouter = SettingsRouter()
+    /// First-launch onboarding (`OnboardingView`); `hasSeenWelcome` is the existing key.
     @State private var showsWelcome = false
-    /// Set by Welcome's "Set Up Income"; Settings opens once the Welcome sheet is gone.
-    @State private var opensIncomeAfterWelcome = false
 
     /// Alternative Look on a wide landscape screen (Duo inner landscape, iPad landscape): Home
     /// combines Records and the Meter, the menu is hidden, and Settings is a side-bar button.
@@ -100,11 +99,8 @@ struct RootTabView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showsWelcome, onDismiss: welcomeDismissed) {
-            WelcomeView(onSetUpIncome: {
-                opensIncomeAfterWelcome = true
-                showsWelcome = false
-            })
+        .sheet(isPresented: $showsWelcome, onDismiss: { hasSeenWelcome = true }) {
+            OnboardingView()
         }
         .onAppear {
             // First launch only; a restored session means the user already knows the app.
@@ -113,15 +109,6 @@ struct RootTabView: View {
             }
         }
         .environment(settingsRouter)
-    }
-
-    /// Runs after the Welcome sheet has fully closed, so a Settings sheet can follow it.
-    private func welcomeDismissed() {
-        hasSeenWelcome = true
-        guard opensIncomeAfterWelcome else { return }
-        opensIncomeAfterWelcome = false
-        let field = RateCalculator.fromDefaults().missingFields.first?.settingsField ?? .hourlyRate
-        settingsRouter.open(.income(focusing: field))
     }
 
     private var tabs: some View {

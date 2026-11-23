@@ -779,7 +779,7 @@ private struct StopConfirmation: ViewModifier {
 }
 
 /// Ready / Running / Paused. Only the word "Running" pulses, and not under Reduce Motion.
-private struct StateChip: View {
+struct StateChip: View {
     let state: MeterState
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

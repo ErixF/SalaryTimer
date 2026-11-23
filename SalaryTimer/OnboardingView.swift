@@ -1,0 +1,381 @@
+//
+//  OnboardingView.swift
+//  SalaryTimer
+//
+//  Created by Eric Feng on 11/23/26.
+//
+
+import SwiftUI
+
+/// First-launch setup, one quick step at a time: Welcome → How are you paid? → Amount →
+/// Want it more precise? → How it works. Values save as they're entered, to the same `profile.*`
+/// keys Settings uses. "Set Up Later in Settings" jumps straight to How it works.
+struct OnboardingView: View {
+    enum Page: Int, CaseIterable {
+        case welcome, pay, amount, extras, howItWorks
+    }
+
+    @AppStorage(ProfileKeys.incomeType) private var incomeType: Int = 0
+    @AppStorage(ProfileKeys.hourlyRate) private var hourlyRateText: String = ""
+    @AppStorage(ProfileKeys.monthlyIncome) private var monthlyIncomeText: String = ""
+    @AppStorage(ProfileKeys.hoursPerDay) private var hoursPerDayText: String = ""
+    @AppStorage(ProfileKeys.daysPerMonth) private var daysPerMonthText: String = ""
+    @AppStorage(ProfileKeys.taxRate) private var taxRateText: String = ""
+    @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
+    @AppStorage(ProfileKeys.currencySymbol) private var currencySymbol: String = Money.defaultSymbol
+
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var page: Page = .welcome
+    /// Pages actually visited, so Back skips the ones jumped over.
+    @State private var history: [Page] = []
+    @FocusState private var amountFocused: Bool
+
+    /// Monthly defaults, shown prefilled and only written if those settings are empty.
+    private let defaultHoursPerDay = "8"
+    private let defaultDaysPerMonth = "22"
+
+    private var rates: RateCalculator {
+        RateCalculator(
+            incomeType: incomeType,
+            hourlyRateText: hourlyRateText,
+            monthlyIncomeText: monthlyIncomeText,
+            hoursPerDayText: hoursPerDayText,
+            daysPerMonthText: daysPerMonthText,
+            deductionText: taxRateText
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+
+            ScrollView {
+                pageContent
+                    .id(page)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .trailing),
+                        removal: .move(edge: .leading)
+                    ).combined(with: .opacity))
+                    .padding(.horizontal, 28)
+                    .padding(.top, 24)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+        }
+        // Buttons stay pinned (and ride above the keyboard).
+        .safeAreaInset(edge: .bottom) {
+            bottomButtons
+                .frame(maxWidth: 440)
+                .padding(.horizontal, 28)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+        }
+        .presentationDetents([.large])
+        .interactiveDismissDisabled()
+    }
+
+    // MARK: - Chrome
+
+    private var topBar: some View {
+        HStack {
+            Button {
+                goBack()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .opacity(page == .welcome ? 0 : 1)
+            .disabled(page == .welcome)
+            .accessibilityLabel("Back")
+
+            Spacer()
+
+            HStack(spacing: 8) {
+                ForEach(Page.allCases, id: \.self) { dot in
+                    Circle()
+                        .fill(dot == page ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                        .frame(width: 6, height: 6)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Step \(page.rawValue + 1) of \(Page.allCases.count)")
+
+            Spacer()
+
+            // Balances the back button so the dots stay centred.
+            Color.clear.frame(width: 44, height: 44)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder
+    private var bottomButtons: some View {
+        VStack(spacing: 4) {
+            switch page {
+            case .welcome:
+                primaryButton("Get Started") { go(to: .pay) }
+                setUpLaterButton
+            case .pay:
+                // Tapping a card advances; nothing to continue with yet.
+                setUpLaterButton
+            case .amount:
+                primaryButton("Continue", enabled: rates.isIncomeSet) {
+                    fillMonthlyDefaultsIfEmpty()
+                    go(to: .extras)
+                }
+                setUpLaterButton
+            case .extras:
+                primaryButton("Continue") { go(to: .howItWorks) }
+                setUpLaterButton
+            case .howItWorks:
+                primaryButton(rates.isIncomeSet ? "Start Metering" : "Done") { dismiss() }
+            }
+        }
+    }
+
+    private func primaryButton(_ title: String, enabled: Bool = true, action: @escaping @MainActor () -> Void) -> some View {
+        Button {
+            action()
+        } label: {
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(.blue)
+        .controlSize(.large)
+        .disabled(!enabled)
+    }
+
+    /// Like iOS setup screens: a quiet text button under Continue.
+    private var setUpLaterButton: some View {
+        Button("Set Up Later in Settings") { go(to: .howItWorks) }
+            .font(.body.weight(.medium))
+            .tint(.blue)
+            .buttonStyle(.borderless)
+            .padding(.vertical, 10)
+    }
+
+    // MARK: - Pages
+
+    @ViewBuilder
+    private var pageContent: some View {
+        switch page {
+        case .welcome: welcomePage
+        case .pay: payPage
+        case .amount: amountPage
+        case .extras: extrasPage
+        case .howItWorks: howItWorksPage
+        }
+    }
+
+    private var welcomePage: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "fish.fill")
+                .font(.system(size: 56))
+                .foregroundStyle(.blue.gradient)
+                .padding(.top, 40)
+                .accessibilityHidden(true)
+            Text("Touch Fish")
+                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+            Text("See what you earn, second by second.")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var payPage: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            pageTitle("How are you paid?")
+            payCard(type: 0, symbol: "clock.fill", color: .blue, title: "Hourly", subtitle: "Paid by the hour")
+            payCard(type: 1, symbol: "calendar", color: .green, title: "Monthly", subtitle: "A monthly salary")
+        }
+    }
+
+    private func payCard(type: Int, symbol: String, color: Color, title: String, subtitle: String) -> some View {
+        Button {
+            incomeType = type
+            go(to: .amount)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .foregroundStyle(color)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                if incomeType == type && hasAnyIncome {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(color)
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentCard(cornerRadius: 20)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var amountPage: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            pageTitle(incomeType == 0 ? "What's your hourly rate?" : "What's your monthly income?")
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Menu {
+                        Picker("Currency", selection: $currencySymbol) {
+                            ForEach(Money.symbols, id: \.self) { Text($0).tag($0) }
+                        }
+                    } label: {
+                        HStack(spacing: 2) {
+                            Text(currencySymbol)
+                            Image(systemName: "chevron.down")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    }
+                    .tint(.primary)
+                    .accessibilityLabel("Currency, \(currencySymbol)")
+
+                    TextField(incomeType == 0 ? "28" : "4000", text: incomeType == 0 ? $hourlyRateText : $monthlyIncomeText)
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .keyboardType(.decimalPad)
+                        .monospacedDigit()
+                        .focused($amountFocused)
+                }
+                Text(incomeType == 0 ? "per hour" : "per month")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            if incomeType == 1 {
+                VStack(spacing: 0) {
+                    numberRow("Hours a day", text: $hoursPerDayText, placeholder: defaultHoursPerDay)
+                    Divider()
+                    numberRow("Days a month", text: $daysPerMonthText, placeholder: defaultDaysPerMonth)
+                }
+                .padding(.horizontal, 16)
+                .contentCard(cornerRadius: 16)
+            }
+
+            Text(ValueLabels.perSecond(previewRates.netPerSecond, symbol: currencySymbol))
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .contentTransition(.numericText())
+        }
+        .onAppear {
+            if incomeType == 1 { fillMonthlyDefaultsIfEmpty() }
+            amountFocused = true
+        }
+    }
+
+    private var extrasPage: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 6) {
+                pageTitle("Want it more precise?")
+                Text("Both optional. You can change them in Settings.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            optionalField("Deductions", footnote: "Tax and withholdings, as one %.", unit: "%", text: $taxRateText)
+            optionalField("Session goal", footnote: "A target for each session, just for fun.", unit: currencySymbol, text: $sessionGoalText)
+        }
+    }
+
+    /// Filled in by the next phase (real chips and button pills).
+    private var howItWorksPage: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            pageTitle("How it works")
+        }
+    }
+
+    // MARK: - Pieces
+
+    private func pageTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.title2, design: .rounded).weight(.bold))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func numberRow(_ title: String, text: Binding<String>, placeholder: String) -> some View {
+        LabeledContent(title) {
+            TextField(placeholder, text: text)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func optionalField(_ title: String, footnote: String, unit: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LabeledContent(title) {
+                HStack(spacing: 6) {
+                    TextField("Optional", text: text)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                    Text(unit).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .contentCard(cornerRadius: 16)
+            Text(footnote)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
+        }
+    }
+
+    // MARK: - Logic
+
+    private var hasAnyIncome: Bool {
+        !hourlyRateText.isEmpty || !monthlyIncomeText.isEmpty
+    }
+
+    /// The live per-second line counts the prefilled Monthly defaults before they're saved.
+    private var previewRates: RateCalculator {
+        RateCalculator(
+            incomeType: incomeType,
+            hourlyRateText: hourlyRateText,
+            monthlyIncomeText: monthlyIncomeText,
+            hoursPerDayText: hoursPerDayText.isEmpty ? defaultHoursPerDay : hoursPerDayText,
+            daysPerMonthText: daysPerMonthText.isEmpty ? defaultDaysPerMonth : daysPerMonthText,
+            deductionText: taxRateText
+        )
+    }
+
+    private func fillMonthlyDefaultsIfEmpty() {
+        guard incomeType == 1 else { return }
+        if hoursPerDayText.isEmpty { hoursPerDayText = defaultHoursPerDay }
+        if daysPerMonthText.isEmpty { daysPerMonthText = defaultDaysPerMonth }
+    }
+
+    private func go(to next: Page) {
+        amountFocused = false
+        history.append(page)
+        withAnimation(.easeInOut(duration: 0.25)) { page = next }
+    }
+
+    private func goBack() {
+        guard let previous = history.popLast() else { return }
+        amountFocused = false
+        withAnimation(.easeInOut(duration: 0.25)) { page = previous }
+    }
+}
