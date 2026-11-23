@@ -76,6 +76,7 @@ New files are picked up automatically (file-system synchronized groups). Swift 5
 - Preview thunks are stricter than the real build: button action closures passed through helpers need `@MainActor () -> Void`, and `Button("…", action: method)` can be ambiguous — use a closure.
 - After deleting a file, the first build may fail with "Build input file cannot be found"; just build again.
 - After editing `project.pbxproj` outside Xcode (e.g. the `Shared/` group), the **live editor checker** can show false errors like "Cannot find 'Money' in scope" while the real build succeeds. Fix: Clean Build Folder, or close and reopen the project. Check the issue's origin (`live` vs build) before changing code.
+- Check other people's `project.pbxproj` diffs before merging: Xcode can silently rewrite `DEVELOPMENT_TEAM` to the committer's own team.
 - `git add` with one missing path aborts the whole add — verify commit contents with `git show --stat` before pushing.
 - The default preview device is iPhone Duo; use the `Display: Inner/Outer` and `Orientation` variants to check foldable/landscape.
 
@@ -125,15 +126,17 @@ Apple guidance: memory `iphone-duo-guidelines` (HIG + dev page; read via the JSO
 
 ## Release 3.0 (in progress, code merged to `main`)
 
-First ever App Store / TestFlight release. Eric bought the Apple Developer Program (Individual) on 2026-10-31 and is waiting for approval. Nothing has been uploaded yet.
+First ever App Store / TestFlight release. Eric's Apple Developer Program (Individual) is active. **Build 3.0 (1) was uploaded 2026-11-17** (the first attempt failed on the icon alpha). **Next upload: 3.0 (2)**; bump the build number again for every upload.
 
 ### Done in code
 | What | Where | Notes |
 |---|---|---|
-| Version **3.0**, build **1** | Build settings `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`, app **and** widget (must match) | Bump the build number (2, 3, …) for every new upload of 3.0; App Store Connect rejects a repeated number. |
+| Version **3.0**, build **2** (1 is uploaded) | Build settings `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`, app **and** widget (must match) | Bump the build number (2, 3, …) for every new upload of 3.0; App Store Connect rejects a repeated number. |
 | Home Screen name **Touch Fish** | App `INFOPLIST_KEY_CFBundleDisplayName` | Was "Salary Timer". |
 | Extension display name **Touch Fish Meter** | Widget `INFOPLIST_KEY_CFBundleDisplayName` | Only visible in system lists. |
 | Privacy manifest | `SalaryTimer/PrivacyInfo.xcprivacy` | No tracking, no collected data; declares UserDefaults (AppStorage + `meter.*`) with reason `CA92.1`. The widget doesn't use UserDefaults, so it has none. Add entries if a new required-reason API is used (file timestamps, disk space, system boot time). |
+| App icon | `AppIcon.appiconset` | The Default 1024 icon must have **no alpha** (App Store Connect rejects it; fixed 2026-11-17). Dark may have alpha. |
+| Signing team | `DEVELOPMENT_TEAM = KWFBN78X3K` (Eric) | Collaborators must not commit their own team ID (Carl's Xcode wrote `9M32U9QF62` in `5356282`, not merged). |
 | Export compliance | App `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO` | No custom encryption, so TestFlight doesn't ask each upload. |
 
 ### Naming (decided)
