@@ -92,9 +92,12 @@ struct OnboardingView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.body.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 30, height: 30)
             }
-            .buttonStyle(.plain)
+            // Liquid Glass circle, like the Records month arrows.
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.regular)
             .opacity(page == .welcome ? 0 : 1)
             .disabled(page == .welcome)
             .accessibilityLabel("Back")
@@ -239,7 +242,9 @@ struct OnboardingView: View {
             pageTitle(amountTitle)
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                // .center, not .firstTextBaseline: a Menu reports its bottom edge as its baseline,
+                // which dropped the symbol. Same font on both sides keeps the baselines level.
+                HStack(alignment: .center, spacing: 8) {
                     Menu {
                         Picker("Currency", selection: $currencySymbol) {
                             ForEach(Money.symbols, id: \.self) { Text($0).tag($0) }
