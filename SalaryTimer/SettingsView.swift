@@ -39,6 +39,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var selection: Pane?
+    /// Always both columns on wide screens, like the Settings app (no overlay, no hiding).
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var isOnScreen = false
     @FocusState private var focusedField: Field?
 
@@ -65,14 +67,18 @@ struct SettingsView: View {
 
     private var isLocked: Bool { timerStore.isRunning }
 
+    /// Both columns visible (regular width), matching when NavigationSplitView shows list and page
+    /// side by side. Computed in body, never stored.
+    private var isSplit: Bool { horizontalSizeClass == .regular }
+
     /// Custom row fill on phones; on wide screens the sidebar keeps the system style so the
     /// selected row shows its highlight.
     private var rootRowBackground: RowBackground? {
-        horizontalSizeClass == .regular ? nil : RowBackground()
+        isSplit ? nil : RowBackground()
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             rootList
         } detail: {
             if let selection {
@@ -80,6 +86,11 @@ struct SettingsView: View {
             } else {
                 ScreenBackground().ignoresSafeArea()
             }
+        }
+        .navigationSplitViewStyle(.balanced)
+        // Like the Settings app: the list never hides or overlays the page.
+        .onChange(of: columnVisibility) { _, newValue in
+            if newValue != .all { columnVisibility = .all }
         }
         .onAppear {
             // Wide screens show a page next to the list, like Settings; start on the first one.
@@ -160,6 +171,8 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .background { ScreenBackground().ignoresSafeArea() }
         .navigationTitle("Settings")
+        .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 340)
+        .toolbar(removing: .sidebarToggle)
         .toolbar {
             if isSheet {
                 ToolbarItem(placement: .confirmationAction) {
@@ -282,7 +295,10 @@ struct SettingsView: View {
         let sections = content()
         return ScrollViewReader { proxy in
             Form {
-                statusSection
+                // Split view shows the status once, in the sidebar; pushed pages repeat it.
+                if !isSplit {
+                    statusSection
+                }
                 sections
             }
             .scrollContentBackground(.hidden)
@@ -351,7 +367,7 @@ struct SettingsView: View {
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
-            .listRowBackground(Color.orange.opacity(colorScheme == .dark ? 0.2 : 0.14))
+            .listRowBackground(tintedRowBackground(Color.orange.opacity(colorScheme == .dark ? 0.2 : 0.14)))
         }
     }
 
@@ -386,7 +402,7 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(Color.orange.opacity(colorScheme == .dark ? 0.2 : 0.14))
+                .listRowBackground(tintedRowBackground(Color.orange.opacity(colorScheme == .dark ? 0.2 : 0.14)))
             }
         }
     }
@@ -406,7 +422,30 @@ struct SettingsView: View {
             Label(text, systemImage: systemImage)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .listRowBackground(RowBackground())
+                .listRowBackground(statusRowBackground)
+        }
+    }
+
+    /// Sidebar rows draw plain fills with square corners, so status cards there get rounded ones.
+    private let sidebarCardShape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+
+    /// Tinted row fill; a rounded card in the split sidebar.
+    @ViewBuilder
+    private func tintedRowBackground(_ color: Color) -> some View {
+        if isSplit {
+            sidebarCardShape.fill(color)
+        } else {
+            color
+        }
+    }
+
+    /// The Paused line's fill; a rounded card in the split sidebar.
+    @ViewBuilder
+    private var statusRowBackground: some View {
+        if isSplit {
+            RowBackground().clipShape(sidebarCardShape)
+        } else {
+            RowBackground()
         }
     }
 
