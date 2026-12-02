@@ -97,7 +97,9 @@ private struct MeterActivityView: View {
     private var secondary: Color { onDarkBackground ? .white.opacity(0.7) : .secondary }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // The expanded Dynamic Island has a fixed height, so it gets a smaller timer and tighter
+        // spacing; otherwise the goal labels are clipped by its rounded bottom.
+        VStack(alignment: .leading, spacing: onDarkBackground ? 8 : 10) {
             HStack(alignment: .center) {
                 StateChip(state: state)
                 Spacer(minLength: 8)
@@ -111,7 +113,7 @@ private struct MeterActivityView: View {
 
             HStack(alignment: .center) {
                 LiveTimerText(state: state)
-                    .font(.system(size: 40, weight: .heavy, design: .rounded))
+                    .font(.system(size: onDarkBackground ? 32 : 40, weight: .heavy, design: .rounded))
                     .foregroundStyle(onDarkBackground ? .white : .primary)
                 Spacer(minLength: 8)
                 // The expanded Dynamic Island has a fixed height: a smaller button keeps the row
