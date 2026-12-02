@@ -322,7 +322,8 @@ struct SettingsView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") {
+                // System confirm style (checkmark); iOS draws and places it on the keyboard.
+                Button(role: .confirm) {
                     UIApplication.shared.sendAction(
                         #selector(UIResponder.resignFirstResponder),
                         to: nil,
@@ -451,7 +452,8 @@ struct SettingsView: View {
 
     // MARK: - Rate breakdown
 
-    /// The rate math, one row per step, on a soft green accent.
+    /// The rate math, one row per step, on a soft green accent. Read-only; a divider in the header
+    /// separates it from the editable Income rows.
     private var rateSection: some View {
         let rates = rates
         return Section {
@@ -463,7 +465,16 @@ struct SettingsView: View {
                 rateRows(rates)
             }
         } header: {
-            Text("Your Rate Calculated")
+            // Divider between what you type (above) and what we work out (below).
+            VStack(alignment: .leading, spacing: 18) {
+                Divider()
+                Text("How We Estimate Your Rate")
+            }
+            .padding(.top, 8)
+        } footer: {
+            if rates.grossHourly > 0 {
+                Text("Calculated from the values above.")
+            }
         }
         .listRowBackground(Color.green.opacity(colorScheme == .dark ? 0.16 : 0.12))
     }
@@ -524,6 +535,7 @@ struct SettingsView: View {
     // MARK: - Rows
 
     /// Settings-style editable row: label on the left, right-aligned value and gray unit on the right.
+    /// Tapping anywhere on the row focuses the field.
     private func valueRow(_ title: String, placeholder: String, unit: String, text: Binding<String>, field: Field) -> some View {
         LabeledContent(title) {
             HStack(spacing: 6) {
@@ -536,6 +548,8 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture { focusedField = field }
         .id(field)
     }
 
