@@ -20,6 +20,8 @@ struct OnboardingView: View {
     @AppStorage(ProfileKeys.monthlyIncome) private var monthlyIncomeText: String = ""
     @AppStorage(ProfileKeys.hoursPerDay) private var hoursPerDayText: String = ""
     @AppStorage(ProfileKeys.daysPerMonth) private var daysPerMonthText: String = ""
+    @AppStorage(ProfileKeys.biweeklyIncome) private var biweeklyIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerBiweekly) private var daysPerBiweeklyText: String = ""
     @AppStorage(ProfileKeys.taxRate) private var taxRateText: String = ""
     @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
     @AppStorage(ProfileKeys.currencySymbol) private var currencySymbol: String = Money.defaultSymbol
@@ -42,6 +44,8 @@ struct OnboardingView: View {
             monthlyIncomeText: monthlyIncomeText,
             hoursPerDayText: hoursPerDayText,
             daysPerMonthText: daysPerMonthText,
+            biweeklyIncomeText: biweeklyIncomeText,
+            daysPerBiweeklyText: daysPerBiweeklyText,
             deductionText: taxRateText
         )
     }
@@ -412,6 +416,8 @@ struct OnboardingView: View {
             monthlyIncomeText: monthlyIncomeText,
             hoursPerDayText: hoursPerDayText.isEmpty ? defaultHoursPerDay : hoursPerDayText,
             daysPerMonthText: daysPerMonthText.isEmpty ? defaultDaysPerMonth : daysPerMonthText,
+            biweeklyIncomeText: biweeklyIncomeText,
+            daysPerBiweeklyText: daysPerBiweeklyText,
             deductionText: taxRateText
         )
     }

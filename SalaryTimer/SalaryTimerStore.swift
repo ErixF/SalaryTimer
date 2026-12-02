@@ -20,13 +20,46 @@ enum MeterState: String {
 
 // MARK: - Rate math
 
-/// Pure rate math shared by the Meter and Profile tabs.
+/// How the user is paid. Raw values are stored in `profile.incomeType` — never renumber.
+enum PayType: Int, CaseIterable {
+    case hourly = 0
+    case monthly = 1
+    case biweekly = 2
+
+    /// Order shown in onboarding and the Settings menu (shortest period first).
+    static let displayOrder: [PayType] = [.hourly, .biweekly, .monthly]
+
+    /// Unknown stored values (from a future version) fall back to Hourly.
+    init(stored: Int) { self = PayType(rawValue: stored) ?? .hourly }
+
+    var title: String {
+        switch self {
+        case .hourly: "Hourly"
+        case .monthly: "Monthly"
+        case .biweekly: "Bi-weekly"
+        }
+    }
+
+    /// Default workdays per pay period, prefilled in onboarding. `nil` for Hourly.
+    var defaultDaysPerPeriod: String? {
+        switch self {
+        case .hourly: nil
+        case .monthly: "22"
+        case .biweekly: "10"
+        }
+    }
+}
+
+/// Pure rate math shared by the Meter, Settings and onboarding. Hourly uses the rate as typed;
+/// Monthly and Bi-weekly divide the period's pay by hours/day × workdays in that period.
 struct RateCalculator {
     var incomeType: Int
     var hourlyRate: Double
     var monthlyIncome: Double
     var hoursPerDay: Double
     var daysPerMonth: Double
+    var biweeklyIncome: Double
+    var daysPerBiweekly: Double
     /// `nil` when the Deductions field is blank.
     var deductionPercent: Double?
 
@@ -36,6 +69,8 @@ struct RateCalculator {
         monthlyIncomeText: String,
         hoursPerDayText: String,
         daysPerMonthText: String,
+        biweeklyIncomeText: String,
+        daysPerBiweeklyText: String,
         deductionText: String
     ) {
         self.incomeType = incomeType
@@ -43,10 +78,12 @@ struct RateCalculator {
         self.monthlyIncome = max(0, Double(monthlyIncomeText) ?? 0)
         self.hoursPerDay = max(0, Double(hoursPerDayText) ?? 0)
         self.daysPerMonth = max(0, Double(daysPerMonthText) ?? 0)
+        self.biweeklyIncome = max(0, Double(biweeklyIncomeText) ?? 0)
+        self.daysPerBiweekly = max(0, Double(daysPerBiweeklyText) ?? 0)
         self.deductionPercent = Double(deductionText.trimmingCharacters(in: .whitespaces))
     }
 
-    /// Reads the values the Profile tab stores in `@AppStorage`.
+    /// Reads the values Settings stores in `@AppStorage`.
     static func fromDefaults(_ defaults: UserDefaults = .standard) -> RateCalculator {
         RateCalculator(
             incomeType: defaults.integer(forKey: ProfileKeys.incomeType),
@@ -54,35 +91,49 @@ struct RateCalculator {
             monthlyIncomeText: defaults.string(forKey: ProfileKeys.monthlyIncome) ?? "",
             hoursPerDayText: defaults.string(forKey: ProfileKeys.hoursPerDay) ?? "",
             daysPerMonthText: defaults.string(forKey: ProfileKeys.daysPerMonth) ?? "",
+            biweeklyIncomeText: defaults.string(forKey: ProfileKeys.biweeklyIncome) ?? "",
+            daysPerBiweeklyText: defaults.string(forKey: ProfileKeys.daysPerBiweekly) ?? "",
             deductionText: defaults.string(forKey: ProfileKeys.taxRate) ?? ""
         )
     }
+
+    var payType: PayType { PayType(stored: incomeType) }
 
     /// Blank or 0% both mean no deductions (the gross rate).
     var hasDeductions: Bool { (deductionPercent ?? 0) > 0 }
 
     /// Income fields that are blank or zero for the selected income type.
     enum MissingIncomeField: CaseIterable {
-        case hourlyRate, monthlyIncome, hoursPerDay, daysPerMonth
+        case hourlyRate, monthlyIncome, biweeklyIncome, hoursPerDay, daysPerMonth, daysPerBiweekly
 
         /// Matches the row titles on the Settings Income page.
         var title: String {
             switch self {
             case .hourlyRate: "Hourly Rate"
             case .monthlyIncome: "Monthly Income"
+            case .biweeklyIncome: "Bi-weekly Pay"
             case .hoursPerDay: "Hours / Day"
             case .daysPerMonth: "Days / Month"
+            case .daysPerBiweekly: "Days / 2 Weeks"
             }
         }
     }
 
     /// Empty when the income is complete and the meter can earn.
     var missingFields: [MissingIncomeField] {
-        if incomeType == 0 { return hourlyRate > 0 ? [] : [.hourlyRate] }
         var missing: [MissingIncomeField] = []
-        if monthlyIncome <= 0 { missing.append(.monthlyIncome) }
-        if hoursPerDay <= 0 { missing.append(.hoursPerDay) }
-        if daysPerMonth <= 0 { missing.append(.daysPerMonth) }
+        switch payType {
+        case .hourly:
+            if hourlyRate <= 0 { missing.append(.hourlyRate) }
+        case .monthly:
+            if monthlyIncome <= 0 { missing.append(.monthlyIncome) }
+            if hoursPerDay <= 0 { missing.append(.hoursPerDay) }
+            if daysPerMonth <= 0 { missing.append(.daysPerMonth) }
+        case .biweekly:
+            if biweeklyIncome <= 0 { missing.append(.biweeklyIncome) }
+            if hoursPerDay <= 0 { missing.append(.hoursPerDay) }
+            if daysPerBiweekly <= 0 { missing.append(.daysPerBiweekly) }
+        }
         return missing
     }
 
@@ -91,11 +142,30 @@ struct RateCalculator {
     /// Deduction clamped to 0–100%. Blank counts as 0%.
     var deduction: Double { min(100, max(0, deductionPercent ?? 0)) }
 
-    var monthlyHours: Double { hoursPerDay * daysPerMonth }
+    /// Monthly or bi-weekly pay; 0 for Hourly.
+    var periodIncome: Double {
+        switch payType {
+        case .hourly: 0
+        case .monthly: monthlyIncome
+        case .biweekly: biweeklyIncome
+        }
+    }
+
+    /// Workdays in one pay period; 0 for Hourly.
+    var daysPerPeriod: Double {
+        switch payType {
+        case .hourly: 0
+        case .monthly: daysPerMonth
+        case .biweekly: daysPerBiweekly
+        }
+    }
+
+    /// Hours in one pay period (hours/day × days).
+    var periodHours: Double { hoursPerDay * daysPerPeriod }
 
     var grossHourly: Double {
-        if incomeType == 0 { return hourlyRate }
-        return monthlyHours > 0 ? monthlyIncome / monthlyHours : 0
+        if payType == .hourly { return hourlyRate }
+        return periodHours > 0 ? periodIncome / periodHours : 0
     }
 
     var netHourly: Double { grossHourly * (1 - deduction / 100) }
@@ -110,6 +180,10 @@ enum ProfileKeys {
     static let taxRate = "profile.taxRate"
     static let hoursPerDay = "profile.hoursPerDay"
     static let daysPerMonth = "profile.daysPerMonth"
+    /// Bi-weekly pay, as typed.
+    static let biweeklyIncome = "profile.biweeklyIncome"
+    /// Workdays per two-week pay period.
+    static let daysPerBiweekly = "profile.daysPerBiweekly"
     static let currencySymbol = "profile.currencySymbol"
     static let sessionGoal = "profile.sessionGoal"
     /// iPhone Duo "Alternative Look": Settings as a sheet on wide screens and the combined Home.

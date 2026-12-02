@@ -19,6 +19,8 @@ struct RateCalculatorTests {
         monthly: String = "",
         hoursPerDay: String = "",
         daysPerMonth: String = "",
+        biweekly: String = "",
+        daysPerBiweekly: String = "",
         deduction: String = ""
     ) -> RateCalculator {
         RateCalculator(
@@ -27,6 +29,8 @@ struct RateCalculatorTests {
             monthlyIncomeText: monthly,
             hoursPerDayText: hoursPerDay,
             daysPerMonthText: daysPerMonth,
+            biweeklyIncomeText: biweekly,
+            daysPerBiweeklyText: daysPerBiweekly,
             deductionText: deduction
         )
     }
@@ -68,7 +72,7 @@ struct RateCalculatorTests {
 
     @Test func monthlyRate() {
         let rates = calculator(type: 1, monthly: "4000", hoursPerDay: "8", daysPerMonth: "22")
-        #expect(rates.monthlyHours == 176)
+        #expect(rates.periodHours == 176)
         #expect(isClose(rates.grossHourly, 4000.0 / 176))
         #expect(rates.missingFields.isEmpty)
     }
@@ -77,6 +81,57 @@ struct RateCalculatorTests {
         #expect(calculator(type: 1).missingFields == [.monthlyIncome, .hoursPerDay, .daysPerMonth])
         let hoursBlank = calculator(type: 1, monthly: "4000", daysPerMonth: "22")
         #expect(hoursBlank.missingFields == [.hoursPerDay])
+    }
+
+    @Test func monthlyIgnoresBiweeklyFields() {
+        let rates = calculator(
+            type: 1, monthly: "4000", hoursPerDay: "8", daysPerMonth: "22",
+            biweekly: "9999", daysPerBiweekly: "3"
+        )
+        #expect(isClose(rates.grossHourly, 4000.0 / 176))
+    }
+
+    // MARK: Bi-weekly
+
+    @Test func payTypeRawValuesAreStable() {
+        #expect(PayType.hourly.rawValue == 0)
+        #expect(PayType.monthly.rawValue == 1)
+        #expect(PayType.biweekly.rawValue == 2)
+        #expect(PayType(stored: 7) == .hourly)
+    }
+
+    @Test func biweeklyRate() {
+        let rates = calculator(type: 2, hoursPerDay: "8", biweekly: "3200", daysPerBiweekly: "10")
+        #expect(rates.periodHours == 80)
+        #expect(rates.grossHourly == 40)
+        #expect(isClose(rates.netPerSecond, 40.0 / 3600))
+        #expect(rates.missingFields.isEmpty)
+    }
+
+    @Test func biweeklyWithDeductions() {
+        let rates = calculator(type: 2, hoursPerDay: "8", biweekly: "3200", daysPerBiweekly: "10", deduction: "20")
+        #expect(isClose(rates.netHourly, 32))
+        #expect(isClose(rates.netPerSecond, 32.0 / 3600))
+    }
+
+    @Test func biweeklyPartTime() {
+        let rates = calculator(type: 2, hoursPerDay: "6", biweekly: "1920", daysPerBiweekly: "8")
+        #expect(rates.grossHourly == 40)
+    }
+
+    @Test func biweeklyMissingOrder() {
+        #expect(calculator(type: 2).missingFields == [.biweeklyIncome, .hoursPerDay, .daysPerBiweekly])
+    }
+
+    @Test func biweeklyIgnoresMonthlyFields() {
+        let rates = calculator(type: 2, monthly: "4000", hoursPerDay: "8", daysPerMonth: "22")
+        #expect(rates.missingFields == [.biweeklyIncome, .daysPerBiweekly])
+        #expect(rates.grossHourly == 0)
+    }
+
+    @Test func unknownTypeIsHourly() {
+        #expect(calculator(type: 7, hourly: "50").grossHourly == 50)
+        #expect(calculator(type: 7).missingFields == [.hourlyRate])
     }
 
     // MARK: Deductions
@@ -133,6 +188,18 @@ struct RateCalculatorTests {
             defaults.set("22", forKey: ProfileKeys.daysPerMonth)
             let rates = RateCalculator.fromDefaults(defaults)
             #expect(isClose(rates.grossHourly, 4000.0 / 176))
+        }
+    }
+
+    @Test func defaultsBiweekly() {
+        withDefaults { defaults in
+            defaults.set(2, forKey: ProfileKeys.incomeType)
+            defaults.set("3200", forKey: ProfileKeys.biweeklyIncome)
+            defaults.set("8", forKey: ProfileKeys.hoursPerDay)
+            defaults.set("10", forKey: ProfileKeys.daysPerBiweekly)
+            let rates = RateCalculator.fromDefaults(defaults)
+            #expect(rates.payType == .biweekly)
+            #expect(rates.grossHourly == 40)
         }
     }
 }

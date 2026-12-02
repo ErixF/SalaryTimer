@@ -25,6 +25,8 @@ struct SettingsView: View {
     @AppStorage(ProfileKeys.taxRate) private var taxRateText: String = ""
     @AppStorage(ProfileKeys.hoursPerDay) private var hoursPerDayText: String = ""
     @AppStorage(ProfileKeys.daysPerMonth) private var daysPerMonthText: String = ""
+    @AppStorage(ProfileKeys.biweeklyIncome) private var biweeklyIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerBiweekly) private var daysPerBiweeklyText: String = ""
     @AppStorage(ProfileKeys.currencySymbol) private var currencySymbol: String = Money.defaultSymbol
     @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
     @AppStorage(ProfileKeys.alternativeLook) private var alternativeLook = false
@@ -42,7 +44,7 @@ struct SettingsView: View {
 
     /// Input fields, used to scroll the focused one clear of the keyboard and its Done button.
     enum Field: Hashable {
-        case hourlyRate, monthlyIncome, hoursPerDay, daysPerMonth, deductions, sessionGoal
+        case hourlyRate, monthlyIncome, biweeklyIncome, hoursPerDay, daysPerMonth, daysPerBiweekly, deductions, sessionGoal
     }
 
     /// Room under the last footer so it scrolls clear of the floating tab bar.
@@ -55,6 +57,8 @@ struct SettingsView: View {
             monthlyIncomeText: monthlyIncomeText,
             hoursPerDayText: hoursPerDayText,
             daysPerMonthText: daysPerMonthText,
+            biweeklyIncomeText: biweeklyIncomeText,
+            daysPerBiweeklyText: daysPerBiweeklyText,
             deductionText: taxRateText
         )
     }
@@ -424,7 +428,7 @@ struct SettingsView: View {
             rateRow("Monthly income you entered", wholeMoney(rates.monthlyIncome))
             rateRow(
                 "Hours in a month",
-                "\(number(rates.daysPerMonth)) × \(number(rates.hoursPerDay)) = \(number(rates.monthlyHours)) hrs"
+                "\(number(rates.daysPerMonth)) × \(number(rates.hoursPerDay)) = \(number(rates.periodHours)) hrs"
             )
             rateRow("Gross hourly rate", "\(money(rates.grossHourly))/hr")
         }

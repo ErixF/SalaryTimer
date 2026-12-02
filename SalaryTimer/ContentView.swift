@@ -16,6 +16,8 @@ struct ContentView: View {
     @AppStorage(ProfileKeys.taxRate) private var taxRateText: String = ""
     @AppStorage(ProfileKeys.hoursPerDay) private var hoursPerDayText: String = ""
     @AppStorage(ProfileKeys.daysPerMonth) private var daysPerMonthText: String = ""
+    @AppStorage(ProfileKeys.biweeklyIncome) private var biweeklyIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerBiweekly) private var daysPerBiweeklyText: String = ""
     @AppStorage(ProfileKeys.currencySymbol) private var currencySymbol: String = Money.defaultSymbol
     @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
     @AppStorage(ProfileKeys.superMinimalLandscape) private var superMinimalLandscape = false
@@ -111,6 +113,8 @@ struct ContentView: View {
             monthlyIncomeText: monthlyIncomeText,
             hoursPerDayText: hoursPerDayText,
             daysPerMonthText: daysPerMonthText,
+            biweeklyIncomeText: biweeklyIncomeText,
+            daysPerBiweeklyText: daysPerBiweeklyText,
             deductionText: taxRateText
         )
     }
@@ -753,6 +757,8 @@ struct ContentView: View {
         taxRateText = ""
         hoursPerDayText = ""
         daysPerMonthText = ""
+        biweeklyIncomeText = ""
+        daysPerBiweeklyText = ""
         sessionGoalText = ""
         // The welcome screen shows again on the next launch.
         hasSeenWelcome = false

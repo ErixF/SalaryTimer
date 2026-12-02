@@ -40,6 +40,8 @@ extension RateCalculator.MissingIncomeField {
         case .monthlyIncome: .monthlyIncome
         case .hoursPerDay: .hoursPerDay
         case .daysPerMonth: .daysPerMonth
+        case .biweeklyIncome: .biweeklyIncome
+        case .daysPerBiweekly: .daysPerBiweekly
         }
     }
 }
