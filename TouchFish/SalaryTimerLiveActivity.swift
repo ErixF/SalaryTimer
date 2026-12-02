@@ -97,9 +97,7 @@ private struct MeterActivityView: View {
     private var secondary: Color { onDarkBackground ? .white.opacity(0.7) : .secondary }
 
     var body: some View {
-        // The expanded Dynamic Island has a fixed height, so it gets a smaller timer and tighter
-        // spacing; otherwise the goal labels are clipped by its rounded bottom.
-        VStack(alignment: .leading, spacing: onDarkBackground ? 8 : 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
                 StateChip(state: state)
                 Spacer(minLength: 8)
@@ -111,18 +109,22 @@ private struct MeterActivityView: View {
                     .minimumScaleFactor(0.75)
             }
 
-            HStack(alignment: .center) {
-                LiveTimerText(state: state)
-                    .font(.system(size: onDarkBackground ? 32 : 40, weight: .heavy, design: .rounded))
-                    .foregroundStyle(onDarkBackground ? .white : .primary)
-                Spacer(minLength: 8)
-                // The expanded Dynamic Island has a fixed height: a smaller button keeps the row
-                // no taller than the timer, so the goal bar isn't clipped by its rounded corners.
-                MeterActionButton(state: state, isCompact: onDarkBackground)
-            }
+            // Timer and goal bar on the left (about ¾), a big button centred against both on the
+            // right, so the button never makes the card taller (the expanded Dynamic Island has a
+            // fixed height and clips anything taller at its rounded bottom).
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 10) {
+                    LiveTimerText(state: state)
+                        .font(.system(size: 40, weight: .heavy, design: .rounded))
+                        .foregroundStyle(onDarkBackground ? .white : .primary)
 
-            if let goal = state.goalAmount, goal > 0 {
-                GoalProgress(state: state, goal: goal, secondary: secondary)
+                    if let goal = state.goalAmount, goal > 0 {
+                        GoalProgress(state: state, goal: goal, secondary: secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                MeterActionButton(state: state, diameter: onDarkBackground ? 52 : 56)
             }
         }
     }
@@ -132,29 +134,31 @@ private struct MeterActivityView: View {
 /// pocket tap can't archive a session.
 private struct MeterActionButton: View {
     let state: SalaryTimerAttributes.ContentState
-    /// Smaller in the expanded Dynamic Island, full size on the Lock Screen.
-    var isCompact = false
+    /// Fixed size so the card's height never depends on the button style.
+    let diameter: CGFloat
 
     var body: some View {
-        Group {
-            if state.isPaused {
-                Button(intent: ResumeMeterIntent()) {
-                    Image(systemName: "play.fill")
-                }
-                .tint(.green)
-                .accessibilityLabel("Resume")
-            } else {
-                Button(intent: PauseMeterIntent()) {
-                    Image(systemName: "pause.fill")
-                }
-                .tint(.orange)
-                .accessibilityLabel("Pause")
+        if state.isPaused {
+            Button(intent: ResumeMeterIntent()) {
+                circle(symbol: "play.fill", tint: .green)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Resume")
+        } else {
+            Button(intent: PauseMeterIntent()) {
+                circle(symbol: "pause.fill", tint: .orange)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Pause")
         }
-        .font(isCompact ? .body.weight(.semibold) : .title3.weight(.semibold))
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.circle)
-        .controlSize(isCompact ? .regular : .large)
+    }
+
+    private func circle(symbol: String, tint: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: diameter * 0.4, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: diameter, height: diameter)
+            .background(tint, in: Circle())
     }
 }
 
