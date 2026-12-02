@@ -27,6 +27,10 @@ struct SettingsView: View {
     @AppStorage(ProfileKeys.daysPerMonth) private var daysPerMonthText: String = ""
     @AppStorage(ProfileKeys.biweeklyIncome) private var biweeklyIncomeText: String = ""
     @AppStorage(ProfileKeys.daysPerBiweekly) private var daysPerBiweeklyText: String = ""
+    @AppStorage(ProfileKeys.weeklyIncome) private var weeklyIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerWeek) private var daysPerWeekText: String = ""
+    @AppStorage(ProfileKeys.annualIncome) private var annualIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerYear) private var daysPerYearText: String = ""
     @AppStorage(ProfileKeys.currencySymbol) private var currencySymbol: String = Money.defaultSymbol
     @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
     @AppStorage(ProfileKeys.alternativeLook) private var alternativeLook = false
@@ -46,7 +50,9 @@ struct SettingsView: View {
 
     /// Input fields, used to scroll the focused one clear of the keyboard and its Done button.
     enum Field: Hashable {
-        case hourlyRate, monthlyIncome, biweeklyIncome, hoursPerDay, daysPerMonth, daysPerBiweekly, deductions, sessionGoal
+        case hourlyRate, monthlyIncome, biweeklyIncome, weeklyIncome, annualIncome
+        case hoursPerDay, daysPerMonth, daysPerBiweekly, daysPerWeek, daysPerYear
+        case deductions, sessionGoal
     }
 
     /// Room under the last footer so it scrolls clear of the floating tab bar.
@@ -61,6 +67,10 @@ struct SettingsView: View {
             daysPerMonthText: daysPerMonthText,
             biweeklyIncomeText: biweeklyIncomeText,
             daysPerBiweeklyText: daysPerBiweeklyText,
+            weeklyIncomeText: weeklyIncomeText,
+            daysPerWeekText: daysPerWeekText,
+            annualIncomeText: annualIncomeText,
+            daysPerYearText: daysPerYearText,
             deductionText: taxRateText
         )
     }
@@ -205,6 +215,10 @@ struct SettingsView: View {
             rates.monthlyIncome > 0 ? "\(wholeMoney(rates.monthlyIncome))/mo" : ValueLabels.notSet
         case .biweekly:
             rates.biweeklyIncome > 0 ? "\(wholeMoney(rates.biweeklyIncome))/2 wks" : ValueLabels.notSet
+        case .weekly:
+            rates.weeklyIncome > 0 ? "\(wholeMoney(rates.weeklyIncome))/wk" : ValueLabels.notSet
+        case .annual:
+            rates.annualIncome > 0 ? "\(wholeMoney(rates.annualIncome))/yr" : ValueLabels.notSet
         }
     }
 
@@ -258,6 +272,14 @@ struct SettingsView: View {
                         valueRow("Bi-weekly Pay", placeholder: "3200", unit: "\(currencySymbol)/2 wks", text: $biweeklyIncomeText, field: .biweeklyIncome)
                         valueRow("Hours / Day", placeholder: "8", unit: "hrs", text: $hoursPerDayText, field: .hoursPerDay)
                         valueRow("Days / 2 Weeks", placeholder: "10", unit: "days", text: $daysPerBiweeklyText, field: .daysPerBiweekly)
+                    case .weekly:
+                        valueRow("Weekly Pay", placeholder: "1600", unit: "\(currencySymbol)/wk", text: $weeklyIncomeText, field: .weeklyIncome)
+                        valueRow("Hours / Day", placeholder: "8", unit: "hrs", text: $hoursPerDayText, field: .hoursPerDay)
+                        valueRow("Days / Week", placeholder: "5", unit: "days", text: $daysPerWeekText, field: .daysPerWeek)
+                    case .annual:
+                        valueRow("Annual Salary", placeholder: "83200", unit: "\(currencySymbol)/yr", text: $annualIncomeText, field: .annualIncome)
+                        valueRow("Hours / Day", placeholder: "8", unit: "hrs", text: $hoursPerDayText, field: .hoursPerDay)
+                        valueRow("Days / Year", placeholder: "260", unit: "days", text: $daysPerYearText, field: .daysPerYear)
                     }
                 } footer: {
                     Text("Changes only affect upcoming sessions.")
@@ -497,6 +519,20 @@ struct SettingsView: View {
             rateRow(
                 "Hours in two weeks",
                 "\(number(rates.daysPerBiweekly)) × \(number(rates.hoursPerDay)) = \(number(rates.periodHours)) hrs"
+            )
+            rateRow("Gross hourly rate", "\(money(rates.grossHourly))/hr")
+        case .weekly:
+            rateRow("Weekly pay you entered", wholeMoney(rates.weeklyIncome))
+            rateRow(
+                "Hours in a week",
+                "\(number(rates.daysPerWeek)) × \(number(rates.hoursPerDay)) = \(number(rates.periodHours)) hrs"
+            )
+            rateRow("Gross hourly rate", "\(money(rates.grossHourly))/hr")
+        case .annual:
+            rateRow("Annual salary you entered", wholeMoney(rates.annualIncome))
+            rateRow(
+                "Hours in a year",
+                "\(number(rates.daysPerYear)) × \(number(rates.hoursPerDay)) = \(number(rates.periodHours)) hrs"
             )
             rateRow("Gross hourly rate", "\(money(rates.grossHourly))/hr")
         }

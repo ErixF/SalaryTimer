@@ -6,7 +6,7 @@ iOS app that meters how much you earn per second. SwiftUI, SwiftData, ActivityKi
 
 | File | Role |
 |---|---|
-| `SalaryTimer/SalaryTimerStore.swift` | **Meter engine.** `MeterState` (idle/running/paused), segment math, persistence, Live Activity lifecycle (start/update/end, 15s refresh while running, reconcile on launch). `RateCalculator` (all rate math). `PayType` (Hourly 0 / Monthly 1 / Bi-weekly 2; stored in `profile.incomeType`, never renumber; Bi-weekly = pay ÷ (hours/day × days per two weeks)). `ProfileKeys` (AppStorage keys, incl. `currencySymbol`, `sessionGoal`). `SessionGoal` (parses the optional goal). |
+| `SalaryTimer/SalaryTimerStore.swift` | **Meter engine.** `MeterState` (idle/running/paused), segment math, persistence, Live Activity lifecycle (start/update/end, 15s refresh while running, reconcile on launch). `RateCalculator` (all rate math). `PayType` (Hourly 0 / Monthly 1 / Bi-weekly 2 / Weekly 3 / Annual 4; stored in `profile.incomeType`, never renumber; period types = pay ÷ (hours/day × workdays in the period): Weekly 5, Bi-weekly 10, Monthly 22, Annual 260 days by default). `ProfileKeys.hasArchived` = `meter.hasArchived`. `ProfileKeys` (AppStorage keys, incl. `currencySymbol`, `sessionGoal`). `SessionGoal` (parses the optional goal). |
 | `SalaryTimer/SalaryTimerApp.swift` | App entry, `RootTabView` (tabs, Home / Settings switching, Settings sheet sync), `HomeView` (Alternative Look combined Home), `GeometryProxy` fold helpers, `AmbientBackground` (3-state meter backdrop), `ScreenBackground` + `GroupedCard` + `RowBackground` (Records/Settings styling), `ToastView` (shared glass toast), `Color(hex:)`. |
 | `SalaryTimer/ContentView.swift` | Meter tab: portrait, wide-portrait, folded-portrait and folded-landscape layouts, `LandscapeMeter` (statement + super minimal looks), side-bar actions + `VerticalBarProbe`, `StateChip` (tinted glass), `StatTile`, `GoalCard`, toast, Hidden Tools (10 taps on the amount), `contentCard` modifier. |
 | `SalaryTimer/AppFont.swift` | Role-based font tokens (see Visual language). |
@@ -43,7 +43,7 @@ New files are picked up automatically (file-system synchronized groups). Swift 5
 - **Root list** sections with headers (like Screen Time): **Income** (Currency, Income) · **Optional Settings** (Deductions, Session Goal) · **Alternative Look** (toggles **iPhone Duo Special Look** = `display.alternativeLook`, and **Super Minimal Landscape** = `display.superMinimalLandscape`, off by default; one shared footer). Toggles are never locked.
 - While income is missing (and not Running) the root list starts with an orange **Finish Setting Up** row ("Add your income so the meter can count.") that opens Income on the first missing field.
 - Inputs locked while running: an amber-tinted card (`lock.fill`, "Locked while running" + "Pause the meter to edit. Changes apply when you resume."). Split view: only at the top of the sidebar list, as a rounded card (22pt; Finish Setting Up too). Compact (pushed pages): at the top of the list and of every page. Paused: gray line "Paused — changes apply when you resume.", same placement rule. No "Saved" toast — values auto-save. Number pads get a system keyboard-toolbar confirm button (`Button(role: .confirm)`, checkmark) to dismiss; its position is system-drawn (see Known gotchas). Focused field is scrolled to center so that button doesn't cover it; 72pt bottom content margin clears the tab bar.
-- Deductions is one optional % (blank **or 0** = Gross, "No deductions"; > 0 = "Take-home"), clamped 0–100. Hourly, Monthly and Bi-weekly amounts are stored separately (`profile.hourlyRate`, `profile.monthlyIncome`, `profile.biweeklyIncome`); Monthly and Bi-weekly share `profile.hoursPerDay`, each has its own days key (`profile.daysPerMonth`, `profile.daysPerBiweekly`). `profile.incomeType`: 0 Hourly, 1 Monthly, 2 Bi-weekly. Existing `profile.*` keys must stay (user data).
+- Deductions is one optional % (blank **or 0** = Gross, "No deductions"; > 0 = "Take-home"), clamped 0–100. Each pay type's amount is stored separately (`profile.hourlyRate`, `profile.weeklyIncome`, `profile.biweeklyIncome`, `profile.monthlyIncome`, `profile.annualIncome`); all period types share `profile.hoursPerDay`, each has its own days key (`profile.daysPerWeek`, `profile.daysPerBiweekly`, `profile.daysPerMonth`, `profile.daysPerYear`). `profile.incomeType`: 0 Hourly, 1 Monthly, 2 Bi-weekly, 3 Weekly, 4 Annual. No caps on days. Existing `profile.*` keys must stay (user data).
 - **Currency symbol:** `$ € £ ¥ ₹ ₩ ₽ ₺ ₱ ฿ R$ kr CHF`, no custom. Always before the number (letter symbols get a space: `kr 12.50`). Label only — no conversion; changing it relabels every amount including old records. All money goes through `Money.string`.
 - **Session goal:** optional `profile.sessionGoal`. Blank = no goal: no card, no bar anywhere; the Settings row shows "None".
 
@@ -133,12 +133,12 @@ Apple guidance: memory `iphone-duo-guidelines` (HIG + dev page; read via the JSO
 
 ## Release 3.0 (in progress, code merged to `main`)
 
-First ever App Store / TestFlight release. Eric's Apple Developer Program (Individual) is active. **Build 3.0 (2) was uploaded 2026-11-23** (3.0 (1) on 2026-11-17; its first attempt failed on the icon alpha). **Next upload: 3.0 (3)**; bump the build number again for every upload.
+First ever App Store / TestFlight release. Eric's Apple Developer Program (Individual) is active. **Build 3.0 (3) was uploaded 2026-12-02** (3.0 (2) on 2026-11-23, 3.0 (1) on 2026-11-17; its first attempt failed on the icon alpha). **Next upload: 3.0 (4)**; bump the build number again for every upload.
 
 ### Done in code
 | What | Where | Notes |
 |---|---|---|
-| Version **3.0**, build **3** (1 and 2 are uploaded) | Build settings `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`, app **and** widget (must match) | Bump the build number (2, 3, …) for every new upload of 3.0; App Store Connect rejects a repeated number. |
+| Version **3.0**, build **4** (1–3 are uploaded) | Build settings `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`, app, widget **and** tests (must match) | Bump the build number (2, 3, …) for every new upload of 3.0; App Store Connect rejects a repeated number. |
 | Home Screen name **Touch Fish** | App `INFOPLIST_KEY_CFBundleDisplayName` | Was "Salary Timer". |
 | Extension display name **Touch Fish Meter** | Widget `INFOPLIST_KEY_CFBundleDisplayName` | Only visible in system lists. |
 | Privacy manifest | `SalaryTimer/PrivacyInfo.xcprivacy` | No tracking, no collected data; declares UserDefaults (AppStorage + `meter.*`) with reason `CA92.1`. The widget doesn't use UserDefaults, so it has none. Add entries if a new required-reason API is used (file timestamps, disk space, system boot time). |
@@ -163,7 +163,7 @@ First ever App Store / TestFlight release. Eric's Apple Developer Program (Indiv
 
 ### Waiting on Eric
 - Approval; screenshot of any signing error in step 2.
-- Whether Carl gets TestFlight / App Store Connect access (Users and Access first).
+- Carl is an App Store Connect admin (2026-12-02). Eric handles the App Store listing and TestFlight uploads himself.
 - (Merged and pushed 2026-11-01.)
 - Device pass on TestFlight build 3 (Bi-weekly round): existing data survives the update (same income type, rates, Records totals); fresh-install Bi-weekly onboarding end to end and Live Activity rate; Stop confirmation first time only + Undo; onboarding glass back + level `$`; Settings Income divider / How We Estimate Your Rate / confirm checkmark; Hidden Tools present. **Carl** checks the Duo: Settings split in inner portrait/landscape and the Alternative Look sheet, one rounded locked card, keyboard checkmark in side-bar poses.
 - Device pass on TestFlight build 2: onboarding on a fresh install (Hourly, Monthly, Set Up Later → Meter notice + Settings Finish Setting Up); Stop & Archive while Running (anchored confirmation) and Archive & Reset while Paused, Undo within 5s, Live Activity ends and comes back paused on Undo; Duo outer → inner switch mid-session (side-bar actions stay); no layout shift between Ready/Running/Paused on every layout; Records glass month arrows and "Top 10 Sessions" (check the list card vs segmented control width); Hidden Tools testing sections present and red destructive icons; kill mid-session and relaunch; light/dark; large Dynamic Type; smallest iPhone.
@@ -171,12 +171,14 @@ First ever App Store / TestFlight release. Eric's Apple Developer Program (Indiv
 
 ## Backlog (next rounds)
 
-- Tap a record for its gross / deductions / net breakdown (data already stored for 2.3+ records).
-- iCloud sync (storage is local SwiftData + AppStorage). Needs model defaults, no unique `id`, and a plan for settings and running sessions across devices — its own round.
-- Verify first-use hint fits on smallest iPhone (iPhone SE width).
-- Release 3.0 to TestFlight: see the Release section (waiting on Developer Program approval).
-- **Siri / App Intents** (after TestFlight build 1; plan in local `PLAN.md` §6): **A** App Shortcuts Start/Pause/Resume/Archive + "earned today" + Live Activity Pause/Resume buttons (`LiveActivityIntent`, store + model move to `Shared/`, no App Group); **B** Control Center control (needs App Group `group.design.ericfeng.touchfish`, one-time copy of `profile.*`/`meter.*`/`display.*`/`onboarding.*`, privacy reason `1C8F.1`, widget privacy manifest); **C** Siri-readable record entities (deferred).
-- Landscape statement look: tweak after Eric reviews it on device.
+Order set by Eric (2026-12-02):
+
+1. **Weekly and Annual pay** (in progress, branch `v3-weekly-annual`).
+2. **Siri / App Intents phase A** (next; exploration in local `PLAN.md` Appendix A): App Shortcuts Start/Pause/Resume/Archive + "earned today" + Live Activity Pause/Resume buttons (`LiveActivityIntent`, store + model move to `Shared/`, no App Group). `PayType` and every `profile.*` key must move with the model.
+3. **Siri phase B**, after A: Control Center control (needs App Group `group.design.ericfeng.touchfish`, one-time copy of `profile.*`/`meter.*`/`display.*`/`onboarding.*`, privacy reason `1C8F.1`, widget privacy manifest). Phase C (Siri-readable record entities) stays deferred.
+4. **iCloud sync, later:** records and settings only, **never running sessions**. Needs model defaults and no unique `id`.
+5. Smaller: verify the first-use hint fits on the smallest iPhone (SE width); landscape statement look tweaks after Eric reviews it on device.
+6. Moved to the bottom: tap a record for its gross / deductions / net breakdown. Users haven't asked for it and it would crowd the row (data already stored for 2.3+ records).
 
 ## Working with Eric
 

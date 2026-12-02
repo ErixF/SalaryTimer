@@ -23,6 +23,10 @@ struct OnboardingView: View {
     @AppStorage(ProfileKeys.daysPerMonth) private var daysPerMonthText: String = ""
     @AppStorage(ProfileKeys.biweeklyIncome) private var biweeklyIncomeText: String = ""
     @AppStorage(ProfileKeys.daysPerBiweekly) private var daysPerBiweeklyText: String = ""
+    @AppStorage(ProfileKeys.weeklyIncome) private var weeklyIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerWeek) private var daysPerWeekText: String = ""
+    @AppStorage(ProfileKeys.annualIncome) private var annualIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerYear) private var daysPerYearText: String = ""
     @AppStorage(ProfileKeys.taxRate) private var taxRateText: String = ""
     @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
     @AppStorage(ProfileKeys.currencySymbol) private var currencySymbol: String = Money.defaultSymbol
@@ -47,6 +51,10 @@ struct OnboardingView: View {
             daysPerMonthText: daysPerMonthText,
             biweeklyIncomeText: biweeklyIncomeText,
             daysPerBiweeklyText: daysPerBiweeklyText,
+            weeklyIncomeText: weeklyIncomeText,
+            daysPerWeekText: daysPerWeekText,
+            annualIncomeText: annualIncomeText,
+            daysPerYearText: daysPerYearText,
             deductionText: taxRateText
         )
     }
@@ -426,6 +434,8 @@ struct OnboardingView: View {
         case .hourly: "What's your hourly rate?"
         case .monthly: "What's your monthly income?"
         case .biweekly: "What's your pay every two weeks?"
+        case .weekly: "What's your weekly pay?"
+        case .annual: "What's your annual salary?"
         }
     }
 
@@ -434,6 +444,8 @@ struct OnboardingView: View {
         case .hourly: "28"
         case .monthly: "4000"
         case .biweekly: "3200"
+        case .weekly: "1600"
+        case .annual: "83200"
         }
     }
 
@@ -442,6 +454,8 @@ struct OnboardingView: View {
         case .hourly: $hourlyRateText
         case .monthly: $monthlyIncomeText
         case .biweekly: $biweeklyIncomeText
+        case .weekly: $weeklyIncomeText
+        case .annual: $annualIncomeText
         }
     }
 
@@ -450,6 +464,8 @@ struct OnboardingView: View {
         case .hourly: "per hour"
         case .monthly: "per month"
         case .biweekly: "every two weeks"
+        case .weekly: "per week"
+        case .annual: "per year"
         }
     }
 
@@ -463,6 +479,10 @@ struct OnboardingView: View {
             daysPerMonthText: daysPerMonthText.isEmpty ? (PayType.monthly.defaultDaysPerPeriod ?? "") : daysPerMonthText,
             biweeklyIncomeText: biweeklyIncomeText,
             daysPerBiweeklyText: daysPerBiweeklyText.isEmpty ? (PayType.biweekly.defaultDaysPerPeriod ?? "") : daysPerBiweeklyText,
+            weeklyIncomeText: weeklyIncomeText,
+            daysPerWeekText: daysPerWeekText.isEmpty ? (PayType.weekly.defaultDaysPerPeriod ?? "") : daysPerWeekText,
+            annualIncomeText: annualIncomeText,
+            daysPerYearText: daysPerYearText.isEmpty ? (PayType.annual.defaultDaysPerPeriod ?? "") : daysPerYearText,
             deductionText: taxRateText
         )
     }
@@ -476,6 +496,10 @@ struct OnboardingView: View {
             if daysPerMonthText.isEmpty { daysPerMonthText = days }
         case .biweekly:
             if daysPerBiweeklyText.isEmpty { daysPerBiweeklyText = days }
+        case .weekly:
+            if daysPerWeekText.isEmpty { daysPerWeekText = days }
+        case .annual:
+            if daysPerYearText.isEmpty { daysPerYearText = days }
         case .hourly:
             break
         }

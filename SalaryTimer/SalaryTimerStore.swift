@@ -25,9 +25,11 @@ enum PayType: Int, CaseIterable {
     case hourly = 0
     case monthly = 1
     case biweekly = 2
+    case weekly = 3
+    case annual = 4
 
-    /// Order shown in onboarding and the Settings menu (shortest period first).
-    static let displayOrder: [PayType] = [.hourly, .biweekly, .monthly]
+    /// Order shown in onboarding and the Settings picker (shortest period first).
+    static let displayOrder: [PayType] = [.hourly, .weekly, .biweekly, .monthly, .annual]
 
     /// Unknown stored values (from a future version) fall back to Hourly.
     init(stored: Int) { self = PayType(rawValue: stored) ?? .hourly }
@@ -37,6 +39,8 @@ enum PayType: Int, CaseIterable {
         case .hourly: "Hourly"
         case .monthly: "Monthly"
         case .biweekly: "Bi-weekly"
+        case .weekly: "Weekly"
+        case .annual: "Annual"
         }
     }
 
@@ -46,12 +50,15 @@ enum PayType: Int, CaseIterable {
         case .hourly: nil
         case .monthly: "22"
         case .biweekly: "10"
+        case .weekly: "5"
+        case .annual: "260"
         }
     }
 }
 
 /// Pure rate math shared by the Meter, Settings and onboarding. Hourly uses the rate as typed;
-/// Monthly and Bi-weekly divide the period's pay by hours/day × workdays in that period.
+/// Weekly, Bi-weekly, Monthly and Annual divide the period's pay by hours/day × workdays in
+/// that period.
 struct RateCalculator {
     var incomeType: Int
     var hourlyRate: Double
@@ -60,6 +67,10 @@ struct RateCalculator {
     var daysPerMonth: Double
     var biweeklyIncome: Double
     var daysPerBiweekly: Double
+    var weeklyIncome: Double
+    var daysPerWeek: Double
+    var annualIncome: Double
+    var daysPerYear: Double
     /// `nil` when the Deductions field is blank.
     var deductionPercent: Double?
 
@@ -71,6 +82,10 @@ struct RateCalculator {
         daysPerMonthText: String,
         biweeklyIncomeText: String,
         daysPerBiweeklyText: String,
+        weeklyIncomeText: String,
+        daysPerWeekText: String,
+        annualIncomeText: String,
+        daysPerYearText: String,
         deductionText: String
     ) {
         self.incomeType = incomeType
@@ -80,6 +95,10 @@ struct RateCalculator {
         self.daysPerMonth = max(0, Double(daysPerMonthText) ?? 0)
         self.biweeklyIncome = max(0, Double(biweeklyIncomeText) ?? 0)
         self.daysPerBiweekly = max(0, Double(daysPerBiweeklyText) ?? 0)
+        self.weeklyIncome = max(0, Double(weeklyIncomeText) ?? 0)
+        self.daysPerWeek = max(0, Double(daysPerWeekText) ?? 0)
+        self.annualIncome = max(0, Double(annualIncomeText) ?? 0)
+        self.daysPerYear = max(0, Double(daysPerYearText) ?? 0)
         self.deductionPercent = Double(deductionText.trimmingCharacters(in: .whitespaces))
     }
 
@@ -93,6 +112,10 @@ struct RateCalculator {
             daysPerMonthText: defaults.string(forKey: ProfileKeys.daysPerMonth) ?? "",
             biweeklyIncomeText: defaults.string(forKey: ProfileKeys.biweeklyIncome) ?? "",
             daysPerBiweeklyText: defaults.string(forKey: ProfileKeys.daysPerBiweekly) ?? "",
+            weeklyIncomeText: defaults.string(forKey: ProfileKeys.weeklyIncome) ?? "",
+            daysPerWeekText: defaults.string(forKey: ProfileKeys.daysPerWeek) ?? "",
+            annualIncomeText: defaults.string(forKey: ProfileKeys.annualIncome) ?? "",
+            daysPerYearText: defaults.string(forKey: ProfileKeys.daysPerYear) ?? "",
             deductionText: defaults.string(forKey: ProfileKeys.taxRate) ?? ""
         )
     }
@@ -104,7 +127,8 @@ struct RateCalculator {
 
     /// Income fields that are blank or zero for the selected income type.
     enum MissingIncomeField: CaseIterable {
-        case hourlyRate, monthlyIncome, biweeklyIncome, hoursPerDay, daysPerMonth, daysPerBiweekly
+        case hourlyRate, weeklyIncome, biweeklyIncome, monthlyIncome, annualIncome
+        case hoursPerDay, daysPerWeek, daysPerBiweekly, daysPerMonth, daysPerYear
 
         /// Matches the row titles on the Settings Income page.
         var title: String {
@@ -115,6 +139,10 @@ struct RateCalculator {
             case .hoursPerDay: "Hours / Day"
             case .daysPerMonth: "Days / Month"
             case .daysPerBiweekly: "Days / 2 Weeks"
+            case .weeklyIncome: "Weekly Pay"
+            case .annualIncome: "Annual Salary"
+            case .daysPerWeek: "Days / Week"
+            case .daysPerYear: "Days / Year"
             }
         }
     }
@@ -133,6 +161,14 @@ struct RateCalculator {
             if biweeklyIncome <= 0 { missing.append(.biweeklyIncome) }
             if hoursPerDay <= 0 { missing.append(.hoursPerDay) }
             if daysPerBiweekly <= 0 { missing.append(.daysPerBiweekly) }
+        case .weekly:
+            if weeklyIncome <= 0 { missing.append(.weeklyIncome) }
+            if hoursPerDay <= 0 { missing.append(.hoursPerDay) }
+            if daysPerWeek <= 0 { missing.append(.daysPerWeek) }
+        case .annual:
+            if annualIncome <= 0 { missing.append(.annualIncome) }
+            if hoursPerDay <= 0 { missing.append(.hoursPerDay) }
+            if daysPerYear <= 0 { missing.append(.daysPerYear) }
         }
         return missing
     }
@@ -142,12 +178,14 @@ struct RateCalculator {
     /// Deduction clamped to 0–100%. Blank counts as 0%.
     var deduction: Double { min(100, max(0, deductionPercent ?? 0)) }
 
-    /// Monthly or bi-weekly pay; 0 for Hourly.
+    /// The pay for one period (week, two weeks, month or year); 0 for Hourly.
     var periodIncome: Double {
         switch payType {
         case .hourly: 0
         case .monthly: monthlyIncome
         case .biweekly: biweeklyIncome
+        case .weekly: weeklyIncome
+        case .annual: annualIncome
         }
     }
 
@@ -157,6 +195,8 @@ struct RateCalculator {
         case .hourly: 0
         case .monthly: daysPerMonth
         case .biweekly: daysPerBiweekly
+        case .weekly: daysPerWeek
+        case .annual: daysPerYear
         }
     }
 
@@ -184,12 +224,22 @@ enum ProfileKeys {
     static let biweeklyIncome = "profile.biweeklyIncome"
     /// Workdays per two-week pay period.
     static let daysPerBiweekly = "profile.daysPerBiweekly"
+    /// Weekly pay, as typed.
+    static let weeklyIncome = "profile.weeklyIncome"
+    /// Workdays per week.
+    static let daysPerWeek = "profile.daysPerWeek"
+    /// Annual salary, as typed.
+    static let annualIncome = "profile.annualIncome"
+    /// Workdays per year.
+    static let daysPerYear = "profile.daysPerYear"
     static let currencySymbol = "profile.currencySymbol"
     static let sessionGoal = "profile.sessionGoal"
     /// iPhone Duo "Alternative Look": Settings as a sheet on wide screens and the combined Home.
     static let alternativeLook = "display.alternativeLook"
     /// Phone landscape (and Duo outer landscape) shows only the amount and time.
     static let superMinimalLandscape = "display.superMinimalLandscape"
+    /// Set after the first archive; hides the first-use hint for good.
+    static let hasArchived = "meter.hasArchived"
     /// Set when the user first confirms Stop & Archive; later taps archive right away (Undo covers mistakes).
     static let hasConfirmedStop = "meter.hasConfirmedStop"
     /// Set once the first-launch Welcome sheet has been dismissed; Reset App clears it.

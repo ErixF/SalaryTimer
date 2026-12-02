@@ -18,12 +18,16 @@ struct ContentView: View {
     @AppStorage(ProfileKeys.daysPerMonth) private var daysPerMonthText: String = ""
     @AppStorage(ProfileKeys.biweeklyIncome) private var biweeklyIncomeText: String = ""
     @AppStorage(ProfileKeys.daysPerBiweekly) private var daysPerBiweeklyText: String = ""
+    @AppStorage(ProfileKeys.weeklyIncome) private var weeklyIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerWeek) private var daysPerWeekText: String = ""
+    @AppStorage(ProfileKeys.annualIncome) private var annualIncomeText: String = ""
+    @AppStorage(ProfileKeys.daysPerYear) private var daysPerYearText: String = ""
     @AppStorage(ProfileKeys.currencySymbol) private var currencySymbol: String = Money.defaultSymbol
     @AppStorage(ProfileKeys.sessionGoal) private var sessionGoalText: String = ""
     @AppStorage(ProfileKeys.superMinimalLandscape) private var superMinimalLandscape = false
 
     /// Set after the first successful Stop & Archive / Archive & Reset; hides the first-use hint for good.
-    @AppStorage("meter.hasArchived") private var hasArchived = false
+    @AppStorage(ProfileKeys.hasArchived) private var hasArchived = false
     /// Set the first time the user confirms Stop & Archive; after that it archives without asking.
     @AppStorage(ProfileKeys.hasConfirmedStop) private var hasConfirmedStop = false
     @AppStorage(ProfileKeys.hasSeenWelcome) private var hasSeenWelcome = false
@@ -117,6 +121,10 @@ struct ContentView: View {
             daysPerMonthText: daysPerMonthText,
             biweeklyIncomeText: biweeklyIncomeText,
             daysPerBiweeklyText: daysPerBiweeklyText,
+            weeklyIncomeText: weeklyIncomeText,
+            daysPerWeekText: daysPerWeekText,
+            annualIncomeText: annualIncomeText,
+            daysPerYearText: daysPerYearText,
             deductionText: taxRateText
         )
     }
@@ -781,6 +789,10 @@ struct ContentView: View {
         daysPerMonthText = ""
         biweeklyIncomeText = ""
         daysPerBiweeklyText = ""
+        weeklyIncomeText = ""
+        daysPerWeekText = ""
+        annualIncomeText = ""
+        daysPerYearText = ""
         sessionGoalText = ""
         // The welcome screen shows again on the next launch.
         hasSeenWelcome = false

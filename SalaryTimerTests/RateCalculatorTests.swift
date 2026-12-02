@@ -21,6 +21,10 @@ struct RateCalculatorTests {
         daysPerMonth: String = "",
         biweekly: String = "",
         daysPerBiweekly: String = "",
+        weekly: String = "",
+        daysPerWeek: String = "",
+        annual: String = "",
+        daysPerYear: String = "",
         deduction: String = ""
     ) -> RateCalculator {
         RateCalculator(
@@ -31,6 +35,10 @@ struct RateCalculatorTests {
             daysPerMonthText: daysPerMonth,
             biweeklyIncomeText: biweekly,
             daysPerBiweeklyText: daysPerBiweekly,
+            weeklyIncomeText: weekly,
+            daysPerWeekText: daysPerWeek,
+            annualIncomeText: annual,
+            daysPerYearText: daysPerYear,
             deductionText: deduction
         )
     }
@@ -97,7 +105,11 @@ struct RateCalculatorTests {
         #expect(PayType.hourly.rawValue == 0)
         #expect(PayType.monthly.rawValue == 1)
         #expect(PayType.biweekly.rawValue == 2)
+        #expect(PayType.weekly.rawValue == 3)
+        #expect(PayType.annual.rawValue == 4)
         #expect(PayType(stored: 7) == .hourly)
+        #expect(PayType(stored: 9) == .hourly)
+        #expect(PayType.displayOrder == [.hourly, .weekly, .biweekly, .monthly, .annual])
     }
 
     @Test func biweeklyRate() {
@@ -132,6 +144,53 @@ struct RateCalculatorTests {
     @Test func unknownTypeIsHourly() {
         #expect(calculator(type: 7, hourly: "50").grossHourly == 50)
         #expect(calculator(type: 7).missingFields == [.hourlyRate])
+    }
+
+    // MARK: Weekly and Annual
+
+    @Test func weeklyRate() {
+        let rates = calculator(type: 3, hoursPerDay: "8", weekly: "1600", daysPerWeek: "5")
+        #expect(rates.periodHours == 40)
+        #expect(rates.grossHourly == 40)
+        #expect(isClose(rates.netPerSecond, 40.0 / 3600))
+        #expect(rates.missingFields.isEmpty)
+    }
+
+    @Test func weeklyWithDeductions() {
+        let rates = calculator(type: 3, hoursPerDay: "8", weekly: "1600", daysPerWeek: "5", deduction: "20")
+        #expect(isClose(rates.netHourly, 32))
+    }
+
+    @Test func weeklyMissingOrder() {
+        #expect(calculator(type: 3).missingFields == [.weeklyIncome, .hoursPerDay, .daysPerWeek])
+    }
+
+    @Test func annualRate() {
+        let rates = calculator(type: 4, hoursPerDay: "8", annual: "83200", daysPerYear: "260")
+        #expect(rates.periodHours == 2080)
+        #expect(rates.grossHourly == 40)
+        #expect(rates.missingFields.isEmpty)
+    }
+
+    @Test func annualFewerDays() {
+        let rates = calculator(type: 4, hoursPerDay: "8", annual: "83200", daysPerYear: "235")
+        #expect(isClose(rates.grossHourly, 83200.0 / 1880))
+    }
+
+    @Test func annualMissingOrder() {
+        #expect(calculator(type: 4).missingFields == [.annualIncome, .hoursPerDay, .daysPerYear])
+    }
+
+    @Test func typesIgnoreEachOthersFields() {
+        let weekly = calculator(
+            type: 3, monthly: "4000", hoursPerDay: "8", daysPerMonth: "22",
+            biweekly: "3200", daysPerBiweekly: "10", annual: "83200", daysPerYear: "260"
+        )
+        #expect(weekly.missingFields == [.weeklyIncome, .daysPerWeek])
+        #expect(weekly.grossHourly == 0)
+        let annual = calculator(type: 4, hoursPerDay: "8", weekly: "1600", daysPerWeek: "5")
+        #expect(annual.missingFields == [.annualIncome, .daysPerYear])
+        #expect(annual.grossHourly == 0)
     }
 
     // MARK: Deductions
@@ -200,6 +259,21 @@ struct RateCalculatorTests {
             let rates = RateCalculator.fromDefaults(defaults)
             #expect(rates.payType == .biweekly)
             #expect(rates.grossHourly == 40)
+        }
+    }
+
+    @Test func defaultsWeeklyAndAnnual() {
+        withDefaults { defaults in
+            defaults.set(3, forKey: ProfileKeys.incomeType)
+            defaults.set("1600", forKey: ProfileKeys.weeklyIncome)
+            defaults.set("8", forKey: ProfileKeys.hoursPerDay)
+            defaults.set("5", forKey: ProfileKeys.daysPerWeek)
+            #expect(RateCalculator.fromDefaults(defaults).grossHourly == 40)
+
+            defaults.set(4, forKey: ProfileKeys.incomeType)
+            defaults.set("83200", forKey: ProfileKeys.annualIncome)
+            defaults.set("260", forKey: ProfileKeys.daysPerYear)
+            #expect(RateCalculator.fromDefaults(defaults).grossHourly == 40)
         }
     }
 }
