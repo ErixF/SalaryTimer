@@ -225,6 +225,11 @@ private struct GoalProgress: View {
             .progressViewStyle(.linear)
             .tint(state.tint)
             .labelsHidden()
+            // The system track all but disappears on the Lock Screen's translucent background,
+            // so draw a visible gray track behind the bar (also matches the Dynamic Island).
+            .background {
+                Capsule().fill(secondary.opacity(0.3))
+            }
 
             HStack {
                 Text(Money.string(0, symbol: state.currencySymbol, fractionDigits: 0...0))
