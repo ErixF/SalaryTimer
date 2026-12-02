@@ -189,3 +189,6 @@ Order set by Eric (2026-12-02):
 - Flag conflicts with existing code instead of silently overwriting.
 - Token budget matters: avoid long exploratory loops and repeated failing preview renders.
 - Commit only the files you changed (leave `xcuserdata` alone).
+- **After every commit + push to `main`, always prepare two notes for Eric** (in the reply, not committed):
+  1. **Release note:** user-facing, short and plain, ready to paste into TestFlight "What to Test" / App Store "What's New" (what's new or fixed, no internal names).
+  2. **Test note:** a checklist for testers (Eric, plus a **Carl / iPhone Duo** section when layouts changed): build number, setup (Hidden Tools steps, sample data), then exact screens, states (Idle / Running / Paused), layouts, light/dark, and the expected result for each check.
