@@ -22,6 +22,9 @@ struct SettingsDestination: Equatable {
 @MainActor
 @Observable
 final class SettingsRouter {
+    /// App-wide so Siri can open Settings on a field.
+    static let shared = SettingsRouter()
+
     /// Consumed by `SettingsView` when it appears, or right away if it's already visible.
     var pending: SettingsDestination?
     /// Bumped on every request so `RootTabView` presents Settings even when `pending` repeats.

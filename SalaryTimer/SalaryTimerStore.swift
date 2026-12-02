@@ -10,13 +10,7 @@ import SwiftData
 import ActivityKit
 import Observation
 
-// MARK: - Meter state
-
-enum MeterState: String {
-    case idle
-    case running
-    case paused
-}
+// `MeterState` lives in Shared/MeterControl.swift (the Lock Screen intents use it too).
 
 // MARK: - Rate math
 
@@ -284,6 +278,10 @@ final class SalaryTimerStore {
 
     var isRunning: Bool { state == .running }
 
+    /// The one meter for the whole app, including Siri and Shortcuts (they can run before any
+    /// window exists).
+    static let shared = SalaryTimerStore()
+
     init(defaults: UserDefaults = .standard, restoresSession: Bool = true) {
         self.defaults = defaults
         if restoresSession {
@@ -475,6 +473,19 @@ final class SalaryTimerStore {
     }
 
     // MARK: Live Activity
+
+    /// Awaits the Live Activity for the current state (update, or end when idle). Background
+    /// intents call this so the work finishes before iOS suspends the app.
+    func syncLiveActivity() async {
+        if state == .idle {
+            liveActivity = nil
+            for activity in Activity<SalaryTimerAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        } else if let liveActivity {
+            await liveActivity.update(ActivityContent(state: liveActivityState(at: .now), staleDate: nil))
+        }
+    }
 
     private func liveActivityState(at now: Date) -> SalaryTimerAttributes.ContentState {
         let elapsedNow = elapsed(at: now)

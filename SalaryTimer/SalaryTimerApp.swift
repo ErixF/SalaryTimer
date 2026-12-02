@@ -8,16 +8,33 @@
 import SwiftUI
 import SwiftData
 
+/// The Records database, shared by the UI and Siri / Shortcuts. Same default store as the
+/// former `.modelContainer(for: SalarySession.self)`, so existing records stay.
+enum AppModel {
+    static let container: ModelContainer = {
+        do {
+            return try ModelContainer(for: SalarySession.self)
+        } catch {
+            fatalError("Could not open Records: \(error)")
+        }
+    }()
+}
+
 @main
 struct SalaryTimerApp: App {
-    @State private var timerStore = SalaryTimerStore()
+    @State private var timerStore = SalaryTimerStore.shared
+
+    init() {
+        // Siri / Shortcuts can run before any window exists; register before anything else.
+        MeterControl.controller = AppMeterController.shared
+    }
 
     var body: some Scene {
         WindowGroup {
             RootTabView()
                 .environment(timerStore)
         }
-        .modelContainer(for: SalarySession.self)
+        .modelContainer(AppModel.container)
     }
 }
 
@@ -39,7 +56,7 @@ struct RootTabView: View {
     /// Changed whenever the user leaves the Settings tab, which rebuilds it on its root list.
     @State private var settingsResetID = UUID()
     /// Lets the Meter open Settings on a specific row (Start gate, setup notice).
-    @State private var settingsRouter = SettingsRouter()
+    @State private var settingsRouter = SettingsRouter.shared
     /// First-launch onboarding (`OnboardingView`); `hasSeenWelcome` is the existing key.
     @State private var showsWelcome = false
 
