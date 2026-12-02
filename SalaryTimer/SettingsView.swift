@@ -45,8 +45,10 @@ struct SettingsView: View {
     @State private var selection: Pane?
     /// Always both columns on wide screens, like the Settings app (no overlay, no hiding).
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    /// Income Type's inline wheel, expanded by tapping its row (like Calendar's date rows).
+    /// Income Type's and Currency's inline wheels, expanded by tapping their rows (like Calendar's
+    /// date rows).
     @State private var showsPayTypeWheel = false
+    @State private var showsCurrencyWheel = false
     @State private var isOnScreen = false
     @FocusState private var focusedField: Field?
 
@@ -240,44 +242,36 @@ struct SettingsView: View {
         case .currency:
             paneForm("Currency") {
                 Section {
-                    Picker("Currency Symbol", selection: $currencySymbol) {
-                        ForEach(Money.symbols, id: \.self) { symbol in
-                            Text(symbol).tag(symbol)
-                        }
-                    }
-                    .pickerStyle(.menu)
+                    wheelRow(
+                        "Currency Symbol",
+                        value: currencySymbol,
+                        isExpanded: $showsCurrencyWheel,
+                        selection: $currencySymbol,
+                        options: Money.symbols,
+                        label: { $0 }
+                    )
                 } footer: {
                     Text("Symbol only — amounts aren't converted.")
                 }
                 .listRowBackground(RowBackground())
                 .disabled(isLocked)
+                .onChange(of: isLocked) { _, locked in
+                    if locked { showsCurrencyWheel = false }
+                }
             }
         case .income:
             paneForm("Income") {
                 Section {
                     // Each type keeps its own stored values; switching never clears the other.
                     // A collapsed row that opens an inline wheel (five types are long for a menu).
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.25)) { showsPayTypeWheel.toggle() }
-                    } label: {
-                        LabeledContent("Income Type") {
-                            Text(PayType(stored: incomeType).title)
-                                .foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Shows the pay types")
-
-                    if showsPayTypeWheel {
-                        Picker("Income Type", selection: $incomeType) {
-                            ForEach(PayType.displayOrder, id: \.self) { type in
-                                Text(type.title).tag(type.rawValue)
-                            }
-                        }
-                        .pickerStyle(.wheel)
-                        .labelsHidden()
-                    }
+                    wheelRow(
+                        "Income Type",
+                        value: PayType(stored: incomeType).title,
+                        isExpanded: $showsPayTypeWheel,
+                        selection: $incomeType,
+                        options: PayType.displayOrder.map(\.rawValue),
+                        label: { PayType(stored: $0).title }
+                    )
 
                     switch PayType(stored: incomeType) {
                     case .hourly:
@@ -595,6 +589,40 @@ struct SettingsView: View {
     }
 
     // MARK: - Rows
+
+    /// A choice row like Calendar's date rows: the current value in the tint colour (gray while
+    /// locked) says it can be changed; tapping the row opens an inline wheel under it.
+    @ViewBuilder
+    private func wheelRow<Value: Hashable>(
+        _ title: String,
+        value: String,
+        isExpanded: Binding<Bool>,
+        selection: Binding<Value>,
+        options: [Value],
+        label: @escaping (Value) -> String
+    ) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.25)) { isExpanded.wrappedValue.toggle() }
+        } label: {
+            LabeledContent(title) {
+                Text(value)
+                    .foregroundStyle(isLocked ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows the choices")
+
+        if isExpanded.wrappedValue {
+            Picker(title, selection: selection) {
+                ForEach(options, id: \.self) { option in
+                    Text(label(option)).tag(option)
+                }
+            }
+            .pickerStyle(.wheel)
+            .labelsHidden()
+        }
+    }
 
     /// Settings-style editable row: label on the left, right-aligned value and gray unit on the right.
     /// Tapping anywhere on the row focuses the field.
