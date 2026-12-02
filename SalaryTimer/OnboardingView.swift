@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// First-launch setup, one quick step at a time: Welcome → How are you paid? (Hourly, Bi-weekly or
-/// Monthly) → Amount →
+/// First-launch setup, one quick step at a time: Welcome → How are you paid? (Hourly, Weekly,
+/// Bi-weekly, Monthly or Annual) → Amount →
 /// Want it more precise? → How it works. Values save as they're entered, to the same `profile.*`
 /// keys Settings uses. "Set Up Later in Settings" jumps straight to How it works.
 struct OnboardingView: View {
@@ -38,7 +38,7 @@ struct OnboardingView: View {
     @State private var history: [Page] = []
     @FocusState private var amountFocused: Bool
 
-    /// Monthly / Bi-weekly defaults, shown prefilled and only written if those settings are empty.
+    /// Period-pay defaults, shown prefilled and only written if those settings are empty.
     /// Days per period come from `PayType.defaultDaysPerPeriod`.
     private let defaultHoursPerDay = "8"
 
@@ -212,9 +212,14 @@ struct OnboardingView: View {
     private var payPage: some View {
         VStack(alignment: .leading, spacing: 20) {
             pageTitle("How are you paid?")
-            payCard(type: .hourly, symbol: "clock.fill", color: .blue, subtitle: "Paid by the hour")
-            payCard(type: .biweekly, symbol: "calendar.badge.clock", color: .purple, subtitle: "Paid every two weeks")
-            payCard(type: .monthly, symbol: "calendar", color: .green, subtitle: "A monthly salary")
+            // Five cards, tighter than other pages so they fit a small iPhone without scrolling.
+            VStack(spacing: 12) {
+                payCard(type: .hourly, symbol: "clock.fill", color: .blue, subtitle: "Paid by the hour")
+                payCard(type: .weekly, symbol: "calendar.day.timeline.left", color: .teal, subtitle: "Paid every week")
+                payCard(type: .biweekly, symbol: "calendar.badge.clock", color: .purple, subtitle: "Paid every two weeks")
+                payCard(type: .monthly, symbol: "calendar", color: .green, subtitle: "A monthly salary")
+                payCard(type: .annual, symbol: "banknote.fill", color: .indigo, subtitle: "A yearly salary")
+            }
         }
     }
 
@@ -237,7 +242,7 @@ struct OnboardingView: View {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(color)
                 }
             }
-            .padding(18)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentCard(cornerRadius: 20)
             .contentShape(Rectangle())
@@ -284,10 +289,17 @@ struct OnboardingView: View {
                 VStack(spacing: 0) {
                     numberRow("Hours a day", text: $hoursPerDayText, placeholder: defaultHoursPerDay)
                     Divider()
-                    if payType == .monthly {
-                        numberRow("Days a month", text: $daysPerMonthText, placeholder: PayType.monthly.defaultDaysPerPeriod ?? "")
-                    } else {
+                    switch payType {
+                    case .weekly:
+                        numberRow("Days a week", text: $daysPerWeekText, placeholder: PayType.weekly.defaultDaysPerPeriod ?? "")
+                    case .biweekly:
                         numberRow("Days in two weeks", text: $daysPerBiweeklyText, placeholder: PayType.biweekly.defaultDaysPerPeriod ?? "")
+                    case .monthly:
+                        numberRow("Days a month", text: $daysPerMonthText, placeholder: PayType.monthly.defaultDaysPerPeriod ?? "")
+                    case .annual:
+                        numberRow("Days a year", text: $daysPerYearText, placeholder: PayType.annual.defaultDaysPerPeriod ?? "")
+                    case .hourly:
+                        EmptyView()
                     }
                 }
                 .padding(.horizontal, 16)
@@ -424,7 +436,8 @@ struct OnboardingView: View {
     // MARK: - Logic
 
     private var hasAnyIncome: Bool {
-        !hourlyRateText.isEmpty || !monthlyIncomeText.isEmpty || !biweeklyIncomeText.isEmpty
+        !hourlyRateText.isEmpty || !weeklyIncomeText.isEmpty || !biweeklyIncomeText.isEmpty
+            || !monthlyIncomeText.isEmpty || !annualIncomeText.isEmpty
     }
 
     private var payType: PayType { PayType(stored: incomeType) }
@@ -469,7 +482,7 @@ struct OnboardingView: View {
         }
     }
 
-    /// The live per-second line counts the prefilled Monthly / Bi-weekly defaults before they're saved.
+    /// The live per-second line counts the prefilled days defaults before they're saved.
     private var previewRates: RateCalculator {
         RateCalculator(
             incomeType: incomeType,
@@ -487,7 +500,7 @@ struct OnboardingView: View {
         )
     }
 
-    /// Monthly and Bi-weekly: writes 8 h/day and the period's default days, only into empty settings.
+    /// Period pay types: writes 8 h/day and the period's default days, only into empty settings.
     private func fillPeriodDefaultsIfEmpty() {
         guard let days = payType.defaultDaysPerPeriod else { return }
         if hoursPerDayText.isEmpty { hoursPerDayText = defaultHoursPerDay }

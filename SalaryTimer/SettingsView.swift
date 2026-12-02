@@ -45,6 +45,8 @@ struct SettingsView: View {
     @State private var selection: Pane?
     /// Always both columns on wide screens, like the Settings app (no overlay, no hiding).
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    /// Income Type's inline wheel, expanded by tapping its row (like Calendar's date rows).
+    @State private var showsPayTypeWheel = false
     @State private var isOnScreen = false
     @FocusState private var focusedField: Field?
 
@@ -254,12 +256,28 @@ struct SettingsView: View {
             paneForm("Income") {
                 Section {
                     // Each type keeps its own stored values; switching never clears the other.
-                    Picker("Income Type", selection: $incomeType) {
-                        ForEach(PayType.displayOrder, id: \.self) { type in
-                            Text(type.title).tag(type.rawValue)
+                    // A collapsed row that opens an inline wheel (five types are long for a menu).
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) { showsPayTypeWheel.toggle() }
+                    } label: {
+                        LabeledContent("Income Type") {
+                            Text(PayType(stored: incomeType).title)
+                                .foregroundStyle(.secondary)
                         }
+                        .contentShape(Rectangle())
                     }
-                    .pickerStyle(.menu)
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the pay types")
+
+                    if showsPayTypeWheel {
+                        Picker("Income Type", selection: $incomeType) {
+                            ForEach(PayType.displayOrder, id: \.self) { type in
+                                Text(type.title).tag(type.rawValue)
+                            }
+                        }
+                        .pickerStyle(.wheel)
+                        .labelsHidden()
+                    }
 
                     switch PayType(stored: incomeType) {
                     case .hourly:
@@ -282,10 +300,16 @@ struct SettingsView: View {
                         valueRow("Days / Year", placeholder: "260", unit: "days", text: $daysPerYearText, field: .daysPerYear)
                     }
                 } footer: {
-                    Text("Changes only affect upcoming sessions.")
+                    Text(PayType(stored: incomeType) == .annual
+                         ? "260 days is 52 weeks × 5. Changes only affect upcoming sessions."
+                         : "Changes only affect upcoming sessions.")
                 }
                 .listRowBackground(RowBackground())
                 .disabled(isLocked)
+                // Starting the meter locks inputs; close the wheel too.
+                .onChange(of: isLocked) { _, locked in
+                    if locked { showsPayTypeWheel = false }
+                }
 
                 rateSection
             }
@@ -328,6 +352,8 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: focusedField) { _, field in
                 guard let field else { return }
+                // Typing a value closes the Income Type wheel.
+                showsPayTypeWheel = false
                 // iOS only lifts the field to just above the keyboard, where the floating Done
                 // button covers it; wait for the keyboard, then center the field instead.
                 Task {
