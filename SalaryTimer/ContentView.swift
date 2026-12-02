@@ -24,6 +24,8 @@ struct ContentView: View {
 
     /// Set after the first successful Stop & Archive / Archive & Reset; hides the first-use hint for good.
     @AppStorage("meter.hasArchived") private var hasArchived = false
+    /// Set the first time the user confirms Stop & Archive; after that it archives without asking.
+    @AppStorage(ProfileKeys.hasConfirmedStop) private var hasConfirmedStop = false
     @AppStorage(ProfileKeys.hasSeenWelcome) private var hasSeenWelcome = false
 
     /// Set by Alternative Look's Home, which has no menu: adds a Settings button to the side bar.
@@ -55,7 +57,7 @@ struct ContentView: View {
     /// Start gate: income fields that were empty when Start/Resume was tapped.
     @State private var missingFields: [RateCalculator.MissingIncomeField] = []
     @State private var showsStartGate = false
-    /// Running → Stop & Archive asks first (anchored to the button, like Photos' Delete Photo).
+    /// Running → Stop & Archive asks the first time (anchored to the button, like Photos' Delete Photo).
     @State private var confirmsStop = false
     /// Undo for the "Saved to Records" toast; cleared when the toast goes away.
     @State private var toastUndo: (@MainActor () -> Void)? = nil
@@ -180,7 +182,12 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $showsHiddenTools) {
-                HiddenToolsSheet(hasArchived: $hasArchived, hasSeenWelcome: $hasSeenWelcome, onResetApp: { resetApp() })
+                HiddenToolsSheet(
+                    hasArchived: $hasArchived,
+                    hasSeenWelcome: $hasSeenWelcome,
+                    hasConfirmedStop: $hasConfirmedStop,
+                    onResetApp: { resetApp() }
+                )
             }
             // Undo only applies to the record just saved; starting again retires it.
             .onChange(of: state) { _, newState in
@@ -484,9 +491,9 @@ struct ContentView: View {
                             timerStore.pause()
                         }
                         meterButton("Stop & Archive", systemImage: "stop.fill") {
-                            confirmsStop = true
+                            requestStop()
                         }
-                        .modifier(StopConfirmation(isPresented: $confirmsStop, onConfirm: { stopAndArchive() }))
+                        .modifier(StopConfirmation(isPresented: $confirmsStop, onConfirm: { confirmStop() }))
                     case .paused:
                         meterButton("Resume", systemImage: "play.fill", prominentTint: .green) {
                             attemptStart()
@@ -545,8 +552,8 @@ struct ContentView: View {
                 Button("Pause", systemImage: "pause.fill") { timerStore.pause() }
                     .buttonStyle(.glassProminent)
                     .tint(.orange)
-                Button("Stop & Archive", systemImage: "stop.fill") { confirmsStop = true }
-                    .modifier(StopConfirmation(isPresented: $confirmsStop, onConfirm: { stopAndArchive() }))
+                Button("Stop & Archive", systemImage: "stop.fill") { requestStop() }
+                    .modifier(StopConfirmation(isPresented: $confirmsStop, onConfirm: { confirmStop() }))
             }
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -640,7 +647,22 @@ struct ContentView: View {
         return "\(titles) aren't set. The meter would stay at \(zero)."
     }
 
-    /// Stop & Archive (Running, after the confirmation) or Archive & Reset (Paused).
+    /// Stop & Archive while Running: asks only until the user has confirmed once.
+    private func requestStop() {
+        if hasConfirmedStop {
+            stopAndArchive()
+        } else {
+            confirmsStop = true
+        }
+    }
+
+    /// The first confirmation is remembered; cancelling leaves it unset so it asks again.
+    private func confirmStop() {
+        hasConfirmedStop = true
+        stopAndArchive()
+    }
+
+    /// Stop & Archive (Running) or Archive & Reset (Paused).
     private func stopAndArchive() {
         guard let archived = timerStore.stopAndArchive(in: modelContext) else { return }
         hasArchived = true
@@ -748,7 +770,7 @@ struct ContentView: View {
     }
 
     /// Saves any metered time, resets the meter, clears the income, deductions and goal, and
-    /// re-arms the Welcome sheet. Currency and display toggles stay.
+    /// re-arms the Welcome sheet and the Stop confirmation. Currency and display toggles stay.
     private func resetApp() {
         timerStore.resetAll(in: modelContext)
         incomeType = 0
@@ -762,6 +784,7 @@ struct ContentView: View {
         sessionGoalText = ""
         // The welcome screen shows again on the next launch.
         hasSeenWelcome = false
+        hasConfirmedStop = false
         resetTapCount = 0
         lastResetTapDate = nil
     }
@@ -779,7 +802,7 @@ private struct StopConfirmation: ViewModifier {
         content.confirmationDialog("Stop & Archive?", isPresented: $isPresented, titleVisibility: .hidden) {
             Button("Stop & Archive", role: .destructive) { onConfirm() }
         } message: {
-            Text("This will stop the meter, save this session to Records and reset the meter, all in one go.")
+            Text("This will stop the meter, save this session to Records and reset the meter.")
         }
     }
 }
@@ -831,11 +854,12 @@ struct StateChip: View {
     }
 }
 
-/// Opened by 10 quick taps on the hidden top-right area. Testing tools are debug-only;
-/// Reset App is always available. Stays open until Done.
+/// Opened by 10 quick taps on the big amount. Available in every build, App Store included.
+/// Stays open until closed with X.
 private struct HiddenToolsSheet: View {
     @Binding var hasArchived: Bool
     @Binding var hasSeenWelcome: Bool
+    @Binding var hasConfirmedStop: Bool
     let onResetApp: () -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -863,12 +887,15 @@ private struct HiddenToolsSheet: View {
                         .foregroundStyle(.green)
                 }
 
-                // Testing tools: shown in every build for now (Hidden Tools is hidden anyway).
-                // Remove these two sections before the App Store submission.
+                // Testing tools: shown in every build.
                 Section {
                     Button("Show First-Use Hint", systemImage: "lightbulb") {
                         hasArchived = false
                         confirmation = "First-use hint will show during the next session"
+                    }
+                    Button("Show Stop Confirmation Again", systemImage: "questionmark.bubble") {
+                        hasConfirmedStop = false
+                        confirmation = "Stop & Archive will ask again next time"
                     }
                     Button("Show Onboarding on Next Launch", systemImage: "hand.wave") {
                         hasSeenWelcome = false
@@ -877,12 +904,13 @@ private struct HiddenToolsSheet: View {
                     Button("Mark as Returning User", systemImage: "person.crop.circle.badge.checkmark") {
                         hasArchived = true
                         hasSeenWelcome = true
+                        hasConfirmedStop = true
                         confirmation = "Marked as returning user"
                     }
                 } header: {
                     Text("First Use")
                 } footer: {
-                    Text("A first-time user sees onboarding on first launch, and the hint while a session is open until their first Stop & Archive.")
+                    Text("A first-time user sees onboarding on first launch, the hint while a session is open until their first Stop & Archive, and a confirmation the first time they Stop & Archive.")
                 }
 
                 Section {
@@ -909,7 +937,7 @@ private struct HiddenToolsSheet: View {
                         destructiveLabel("Reset App", systemImage: "arrow.counterclockwise")
                     }
                 } footer: {
-                    Text("Saves any metered time to Records, resets the meter, clears income, deductions and goal, and shows onboarding again.")
+                    Text("Saves any metered time to Records, resets the meter, clears income, deductions and goal, and shows onboarding and the Stop confirmation again.")
                 }
             }
             .navigationTitle("Hidden Tools")

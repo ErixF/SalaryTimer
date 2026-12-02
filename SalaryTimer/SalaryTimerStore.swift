@@ -190,6 +190,8 @@ enum ProfileKeys {
     static let alternativeLook = "display.alternativeLook"
     /// Phone landscape (and Duo outer landscape) shows only the amount and time.
     static let superMinimalLandscape = "display.superMinimalLandscape"
+    /// Set when the user first confirms Stop & Archive; later taps archive right away (Undo covers mistakes).
+    static let hasConfirmedStop = "meter.hasConfirmedStop"
     /// Set once the first-launch Welcome sheet has been dismissed; Reset App clears it.
     static let hasSeenWelcome = "onboarding.hasSeenWelcome"
 }
