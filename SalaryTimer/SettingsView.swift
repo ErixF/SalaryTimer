@@ -5,6 +5,7 @@
 //  Created by Eric Feng on 6/5/26.
 //
 
+import AppIntents
 import SwiftUI
 import UIKit
 
@@ -158,6 +159,18 @@ struct SettingsView: View {
                 Text("Optional Settings")
             }
             .listRowBackground(rootRowBackground)
+
+            // Opens Touch Fish's page in the Shortcuts app. Never locked.
+            Section {
+                ShortcutsLink()
+                    .shortcutsLinkStyle(.automaticOutline)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            } header: {
+                Text("Siri & Shortcuts")
+            } footer: {
+                Text("Try “Start Touch Fish”, “Pause Touch Fish” or “How much have I earned in Touch Fish?”. You can also put Touch Fish on the Action Button or in an automation.")
+            }
 
             // Display toggles; not locked while running (they don't affect the rate).
             Section {

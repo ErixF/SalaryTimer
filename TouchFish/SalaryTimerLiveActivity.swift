@@ -8,6 +8,7 @@
 import WidgetKit
 import SwiftUI
 import ActivityKit
+import AppIntents
 import Foundation
 
 // Live Activities can only animate Apple's built-in timer views on their own, so the moving
@@ -108,14 +109,46 @@ private struct MeterActivityView: View {
                     .minimumScaleFactor(0.75)
             }
 
-            LiveTimerText(state: state)
-                .font(.system(size: 40, weight: .heavy, design: .rounded))
-                .foregroundStyle(onDarkBackground ? .white : .primary)
+            HStack(alignment: .center) {
+                LiveTimerText(state: state)
+                    .font(.system(size: 40, weight: .heavy, design: .rounded))
+                    .foregroundStyle(onDarkBackground ? .white : .primary)
+                Spacer(minLength: 8)
+                MeterActionButton(state: state)
+            }
 
             if let goal = state.goalAmount, goal > 0 {
                 GoalProgress(state: state, goal: goal, secondary: secondary)
             }
         }
+    }
+}
+
+/// Pause (running) or Resume (paused), run by the app in the background. No Stop here, so a
+/// pocket tap can't archive a session.
+private struct MeterActionButton: View {
+    let state: SalaryTimerAttributes.ContentState
+
+    var body: some View {
+        Group {
+            if state.isPaused {
+                Button(intent: ResumeMeterIntent()) {
+                    Image(systemName: "play.fill")
+                }
+                .tint(.green)
+                .accessibilityLabel("Resume")
+            } else {
+                Button(intent: PauseMeterIntent()) {
+                    Image(systemName: "pause.fill")
+                }
+                .tint(.orange)
+                .accessibilityLabel("Pause")
+            }
+        }
+        .font(.title3.weight(.semibold))
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
     }
 }
 
