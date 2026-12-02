@@ -1,0 +1,4 @@
+/* Names users see. CFBundleName is otherwise generated from the target name ("SalaryTimer"),
+   which Apple's Shortcuts button (ShortcutsLink) shows in Settings. */
+"CFBundleName" = "Touch Fish";
+"CFBundleDisplayName" = "Touch Fish";

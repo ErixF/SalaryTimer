@@ -154,6 +154,7 @@ First ever App Store / TestFlight release. Eric's Apple Developer Program (Indiv
 |---|---|---|
 | Version **3.0**, build **5** (1–4 are uploaded) | Build settings `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`, app, widget **and** tests (must match) | Bump the build number (2, 3, …) for every new upload of 3.0; App Store Connect rejects a repeated number. |
 | Home Screen name **Touch Fish** | App `INFOPLIST_KEY_CFBundleDisplayName` | Was "Salary Timer". |
+| Bundle name shown by Apple UI (**Touch Fish**) | `SalaryTimer/en.lproj/InfoPlist.strings` (`CFBundleName`, `CFBundleDisplayName`) | The generated `CFBundleName` is the target name `SalaryTimer` (no `INFOPLIST_KEY_` for it; a value in `Info.plist` is overwritten). `ShortcutsLink` showed "SalaryTimer Shortcuts"; the localized strings fix it. Don't rename the target (module/executable/tests). |
 | Extension display name **Touch Fish Meter** | Widget `INFOPLIST_KEY_CFBundleDisplayName` | Only visible in system lists. |
 | Privacy manifest | `SalaryTimer/PrivacyInfo.xcprivacy` | No tracking, no collected data; declares UserDefaults (AppStorage + `meter.*`) with reason `CA92.1`. The widget doesn't use UserDefaults, so it has none. Add entries if a new required-reason API is used (file timestamps, disk space, system boot time). |
 | App icon | `AppIcon.appiconset` (Default, Dark, Tinted by Carl) | The Default 1024 icon must have **no alpha** (App Store Connect rejects it; fixed 2026-11-17). Dark may have alpha. |
