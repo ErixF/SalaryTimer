@@ -20,6 +20,13 @@
 			remoteGlobalIDString = 2C7E18E92DDEF4BA00A4C834;
 			remoteInfo = TouchFishExtension;
 		};
+		2CD1A57030BFFC530071064A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2C14EEB42DDD207200A39BBF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2C14EEBB2DDD207200A39BBF;
+			remoteInfo = SalaryTimer;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -41,6 +48,7 @@
 		2C7E18EA2DDEF4BA00A4C834 /* TouchFishExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TouchFishExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2C7E18EC2DDEF4BA00A4C834 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		2C7E18EE2DDEF4BA00A4C834 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		2CD1A56730BFFC530071064A /* SalaryTimerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SalaryTimerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -77,6 +85,11 @@
 			path = TouchFish;
 			sourceTree = "<group>";
 		};
+		2CD1A56830BFFC530071064A /* SalaryTimerTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SalaryTimerTests;
+			sourceTree = "<group>";
+		};
 		4AE132A6E48C36E8E0130878 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
@@ -101,6 +114,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		2CD1A56430BFFC520071064A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -110,6 +130,7 @@
 				2C14EEBE2DDD207200A39BBF /* SalaryTimer */,
 				2C7E18F02DDEF4BA00A4C834 /* TouchFish */,
 				4AE132A6E48C36E8E0130878 /* Shared */,
+				2CD1A56830BFFC530071064A /* SalaryTimerTests */,
 				2C7E18EB2DDEF4BA00A4C834 /* Frameworks */,
 				2C14EEBD2DDD207200A39BBF /* Products */,
 			);
@@ -120,6 +141,7 @@
 			children = (
 				2C14EEBC2DDD207200A39BBF /* SalaryTimer.app */,
 				2C7E18EA2DDEF4BA00A4C834 /* TouchFishExtension.appex */,
+				2CD1A56730BFFC530071064A /* SalaryTimerTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -184,6 +206,29 @@
 			productReference = 2C7E18EA2DDEF4BA00A4C834 /* TouchFishExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		2CD1A56630BFFC520071064A /* SalaryTimerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2CD1A56B30BFFC530071064A /* Build configuration list for PBXNativeTarget "SalaryTimerTests" */;
+			buildPhases = (
+				2CD1A56330BFFC520071064A /* Sources */,
+				2CD1A56430BFFC520071064A /* Frameworks */,
+				2CD1A56530BFFC520071064A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2CD1A57130BFFC530071064A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				2CD1A56830BFFC530071064A /* SalaryTimerTests */,
+			);
+			name = SalaryTimerTests;
+			packageProductDependencies = (
+			);
+			productName = SalaryTimerTests;
+			productReference = 2CD1A56730BFFC530071064A /* SalaryTimerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -191,7 +236,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1630;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
 					2C14EEBB2DDD207200A39BBF = {
@@ -199,6 +244,9 @@
 					};
 					2C7E18E92DDEF4BA00A4C834 = {
 						CreatedOnToolsVersion = 16.3;
+					};
+					2CD1A56630BFFC520071064A = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -218,6 +266,7 @@
 			targets = (
 				2C14EEBB2DDD207200A39BBF /* SalaryTimer */,
 				2C7E18E92DDEF4BA00A4C834 /* TouchFishExtension */,
+				2CD1A56630BFFC520071064A /* SalaryTimerTests */,
 			);
 		};
 /* End PBXProject section */
@@ -231,6 +280,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		2C7E18E82DDEF4BA00A4C834 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2CD1A56530BFFC520071064A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -254,6 +310,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		2CD1A56330BFFC520071064A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -261,6 +324,11 @@
 			isa = PBXTargetDependency;
 			target = 2C7E18E92DDEF4BA00A4C834 /* TouchFishExtension */;
 			targetProxy = 2C7E18FA2DDEF4BB00A4C834 /* PBXContainerItemProxy */;
+		};
+		2CD1A57130BFFC530071064A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2C14EEBB2DDD207200A39BBF /* SalaryTimer */;
+			targetProxy = 2CD1A57030BFFC530071064A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -395,7 +463,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = SalaryTimer/SalaryTimer.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = KWFBN78X3K;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -430,7 +498,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = SalaryTimer/SalaryTimer.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = KWFBN78X3K;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -464,7 +532,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = KWFBN78X3K;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TouchFish/Info.plist;
@@ -491,7 +559,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = KWFBN78X3K;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TouchFish/Info.plist;
@@ -509,6 +577,54 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2CD1A56C30BFFC530071064A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = KWFBN78X3K;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.1;
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = design.ericfeng.touchfish.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SalaryTimer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SalaryTimer";
+			};
+			name = Debug;
+		};
+		2CD1A56D30BFFC530071064A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = KWFBN78X3K;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.1;
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = design.ericfeng.touchfish.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SalaryTimer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SalaryTimer";
 			};
 			name = Release;
 		};
@@ -538,6 +654,15 @@
 			buildConfigurations = (
 				2C7E18FF2DDEF4BB00A4C834 /* Debug */,
 				2C7E19002DDEF4BB00A4C834 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2CD1A56B30BFFC530071064A /* Build configuration list for PBXNativeTarget "SalaryTimerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2CD1A56C30BFFC530071064A /* Debug */,
+				2CD1A56D30BFFC530071064A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

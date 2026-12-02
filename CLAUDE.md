@@ -18,6 +18,7 @@ iOS app that meters how much you earn per second. SwiftUI, SwiftData, ActivityKi
 | `SalaryTimer/DebugSampleData.swift` | Compiled in every build for now (Hidden Tools; remove before App Store submission): add/remove random sample records (ids tracked in `debug.sampleRecordIDs`, so removal never touches real sessions). Triggered from Hidden Tools. |
 | `Shared/` | Compiled into **both** targets (synchronized group listed in each target). `SalaryTimerAttributes` (Live Activity data: timer start, amount anchor, rate, `pausedAt`, `currencySymbol`, `goalAmount`), `Money` (currency formatting). Put anything the app and widget both need here. |
 | `TouchFish/SalaryTimerLiveActivity.swift` | Lock Screen / Dynamic Island UI. `TouchFish/SalaryTimerBundle.swift` registers only the Live Activity. |
+| `SalaryTimerTests/` | Swift Testing unit tests for `RateCalculator` (rate math, blank fields, stored values). Hosted in the app, iOS only; in the shared `SalaryTimer` scheme's Test action. Run with `RunAllTests` / ⌘U. |
 
 New files are picked up automatically (file-system synchronized groups). Swift 5 language mode, no default MainActor isolation.
 
@@ -73,6 +74,7 @@ New files are picked up automatically (file-system synchronized groups). Swift 5
 - **Alerts on Duo side-bar poses** (outer portrait, inner landscape, the Home) are centred by iOS over the content area beside the side bar, not the whole screen. System placement, no public API to move it; accepted (checked 2026-11-17).
 - **Glass digits (Lock Screen clock look) dropped (2026-11-17):** there's no public API for glass glyphs (`glassEffect` only draws behind a view). Masking a `.clear` glass rectangle with the amount's `Text` over a dim copy renders, but on the black landscape background there's nothing to refract, so it reads as flat dimmed grey and is less legible. Don't retry without a non-black backdrop.
 - **Don't mirror `toolbarVerticalEdge` into `@State`.** The old `VerticalBarProbe` copied it via `onChange(initial:)`; after switching the Duo from the outer to the inner display both the env value (`trailing`) and the side inset (84pt) said "side bar" but the stored copy stayed `false` until a rotation, so actions fell back to a bottom button. Compute it in `body` (verified 2026-11-23 with an on-screen readout).
+- `SalaryTimerTests` was added from Xcode's multi-platform Unit Testing Bundle template: it had to be narrowed to iOS 27.1, given `TEST_HOST` / `BUNDLE_LOADER`, a target dependency on SalaryTimer (else "Unable to resolve module dependency: 'SalaryTimer'") and `DEVELOPMENT_TEAM = KWFBN78X3K`. New targets default to Xcode's chosen team, so check it.
 - **Live timer `Text(timerInterval:)` always uses tabular digits** (removing `.monospacedDigit()` changes nothing), so a leading "1" (`14:48`, `1:02:03`) looks indented vs. left-aligned text above/below. Accepted as is (Apple's timers do the same); the app can't know when the timer passes 10:00 to nudge it.
 - **Xcode Previews crash** (iOS 27.1 / iPhone Duo sim) on a `List` with rows: "Could not cast UICollectionViewCell to SwiftUI.AnyListCollectionViewCell" from `PreviewsInjection`. Real app is fine. Records `#Preview` is intentionally empty — verify populated Records on device (use the debug sample data). The Settings `Form` previews fine. Live Activity previews occasionally fail to snapshot; retry once, then check on device.
 - Preview thunks are stricter than the real build: button action closures passed through helpers need `@MainActor () -> Void`, and `Button("…", action: method)` can be ambiguous — use a closure.
@@ -129,12 +131,12 @@ Apple guidance: memory `iphone-duo-guidelines` (HIG + dev page; read via the JSO
 
 ## Release 3.0 (in progress, code merged to `main`)
 
-First ever App Store / TestFlight release. Eric's Apple Developer Program (Individual) is active. **Build 3.0 (1) was uploaded 2026-11-17** (the first attempt failed on the icon alpha). **Next upload: 3.0 (2)**; bump the build number again for every upload.
+First ever App Store / TestFlight release. Eric's Apple Developer Program (Individual) is active. **Build 3.0 (2) was uploaded 2026-11-23** (3.0 (1) on 2026-11-17; its first attempt failed on the icon alpha). **Next upload: 3.0 (3)**; bump the build number again for every upload.
 
 ### Done in code
 | What | Where | Notes |
 |---|---|---|
-| Version **3.0**, build **2** (1 is uploaded) | Build settings `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`, app **and** widget (must match) | Bump the build number (2, 3, …) for every new upload of 3.0; App Store Connect rejects a repeated number. |
+| Version **3.0**, build **3** (1 and 2 are uploaded) | Build settings `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`, app **and** widget (must match) | Bump the build number (2, 3, …) for every new upload of 3.0; App Store Connect rejects a repeated number. |
 | Home Screen name **Touch Fish** | App `INFOPLIST_KEY_CFBundleDisplayName` | Was "Salary Timer". |
 | Extension display name **Touch Fish Meter** | Widget `INFOPLIST_KEY_CFBundleDisplayName` | Only visible in system lists. |
 | Privacy manifest | `SalaryTimer/PrivacyInfo.xcprivacy` | No tracking, no collected data; declares UserDefaults (AppStorage + `meter.*`) with reason `CA92.1`. The widget doesn't use UserDefaults, so it has none. Add entries if a new required-reason API is used (file timestamps, disk space, system boot time). |
