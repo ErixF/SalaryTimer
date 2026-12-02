@@ -185,10 +185,14 @@ struct SettingsView: View {
     }
 
     private var incomeSummary: String {
-        if incomeType == 0 {
-            return rates.hourlyRate > 0 ? "\(money(rates.hourlyRate))/hr" : ValueLabels.notSet
+        switch rates.payType {
+        case .hourly:
+            rates.hourlyRate > 0 ? "\(money(rates.hourlyRate))/hr" : ValueLabels.notSet
+        case .monthly:
+            rates.monthlyIncome > 0 ? "\(wholeMoney(rates.monthlyIncome))/mo" : ValueLabels.notSet
+        case .biweekly:
+            rates.biweeklyIncome > 0 ? "\(wholeMoney(rates.biweeklyIncome))/2 wks" : ValueLabels.notSet
         }
-        return rates.monthlyIncome > 0 ? "\(wholeMoney(rates.monthlyIncome))/mo" : ValueLabels.notSet
     }
 
     private var deductionsSummary: String {
@@ -224,17 +228,23 @@ struct SettingsView: View {
                 Section {
                     // Each type keeps its own stored values; switching never clears the other.
                     Picker("Income Type", selection: $incomeType) {
-                        Text("Hourly").tag(0)
-                        Text("Monthly").tag(1)
+                        ForEach(PayType.displayOrder, id: \.self) { type in
+                            Text(type.title).tag(type.rawValue)
+                        }
                     }
                     .pickerStyle(.menu)
 
-                    if incomeType == 0 {
+                    switch PayType(stored: incomeType) {
+                    case .hourly:
                         valueRow("Hourly Rate", placeholder: "28", unit: "\(currencySymbol)/hr", text: $hourlyRateText, field: .hourlyRate)
-                    } else {
+                    case .monthly:
                         valueRow("Monthly Income", placeholder: "4000", unit: "\(currencySymbol)/mo", text: $monthlyIncomeText, field: .monthlyIncome)
-                        valueRow("Hours / Day", placeholder: "7", unit: "hrs", text: $hoursPerDayText, field: .hoursPerDay)
+                        valueRow("Hours / Day", placeholder: "8", unit: "hrs", text: $hoursPerDayText, field: .hoursPerDay)
                         valueRow("Days / Month", placeholder: "22", unit: "days", text: $daysPerMonthText, field: .daysPerMonth)
+                    case .biweekly:
+                        valueRow("Bi-weekly Pay", placeholder: "3200", unit: "\(currencySymbol)/2 wks", text: $biweeklyIncomeText, field: .biweeklyIncome)
+                        valueRow("Hours / Day", placeholder: "8", unit: "hrs", text: $hoursPerDayText, field: .hoursPerDay)
+                        valueRow("Days / 2 Weeks", placeholder: "10", unit: "days", text: $daysPerBiweeklyText, field: .daysPerBiweekly)
                     }
                 } footer: {
                     Text("Changes only affect upcoming sessions.")
@@ -422,13 +432,21 @@ struct SettingsView: View {
     /// One row per step of the rate math.
     @ViewBuilder
     private func rateRows(_ rates: RateCalculator) -> some View {
-        if rates.incomeType == 0 {
+        switch rates.payType {
+        case .hourly:
             rateRow("Hourly rate you entered", "\(money(rates.grossHourly))/hr")
-        } else {
+        case .monthly:
             rateRow("Monthly income you entered", wholeMoney(rates.monthlyIncome))
             rateRow(
                 "Hours in a month",
                 "\(number(rates.daysPerMonth)) × \(number(rates.hoursPerDay)) = \(number(rates.periodHours)) hrs"
+            )
+            rateRow("Gross hourly rate", "\(money(rates.grossHourly))/hr")
+        case .biweekly:
+            rateRow("Bi-weekly pay you entered", wholeMoney(rates.biweeklyIncome))
+            rateRow(
+                "Hours in two weeks",
+                "\(number(rates.daysPerBiweekly)) × \(number(rates.hoursPerDay)) = \(number(rates.periodHours)) hrs"
             )
             rateRow("Gross hourly rate", "\(money(rates.grossHourly))/hr")
         }
@@ -447,7 +465,7 @@ struct SettingsView: View {
         )
         rateRow("Per second", "\(Money.string(rates.netPerSecond, symbol: currencySymbol, fractionDigits: 4...4))/sec")
 
-        if rates.incomeType == 0 {
+        if rates.payType == .hourly {
             rateRow("Per 8-hour day", money(rates.netHourly * 8))
         }
     }
