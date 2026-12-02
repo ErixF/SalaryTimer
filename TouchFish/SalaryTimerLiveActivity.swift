@@ -114,7 +114,9 @@ private struct MeterActivityView: View {
                     .font(.system(size: 40, weight: .heavy, design: .rounded))
                     .foregroundStyle(onDarkBackground ? .white : .primary)
                 Spacer(minLength: 8)
-                MeterActionButton(state: state)
+                // The expanded Dynamic Island has a fixed height: a smaller button keeps the row
+                // no taller than the timer, so the goal bar isn't clipped by its rounded corners.
+                MeterActionButton(state: state, isCompact: onDarkBackground)
             }
 
             if let goal = state.goalAmount, goal > 0 {
@@ -128,6 +130,8 @@ private struct MeterActivityView: View {
 /// pocket tap can't archive a session.
 private struct MeterActionButton: View {
     let state: SalaryTimerAttributes.ContentState
+    /// Smaller in the expanded Dynamic Island, full size on the Lock Screen.
+    var isCompact = false
 
     var body: some View {
         Group {
@@ -145,10 +149,10 @@ private struct MeterActionButton: View {
                 .accessibilityLabel("Pause")
             }
         }
-        .font(.title3.weight(.semibold))
+        .font(isCompact ? .body.weight(.semibold) : .title3.weight(.semibold))
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.circle)
-        .controlSize(.large)
+        .controlSize(isCompact ? .regular : .large)
     }
 }
 
