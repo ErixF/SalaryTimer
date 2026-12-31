@@ -15,6 +15,8 @@ import UIKit
 struct SettingsView: View {
     /// True when shown as a sheet (Alternative Look on wide screens): adds an X to close.
     var isSheet = false
+    /// Changed by `RootTabView` when the user leaves the Settings tab: return to the root list.
+    var resetID: UUID? = nil
 
     enum Pane: Hashable {
         case currency, income, deductions, sessionGoal
@@ -116,6 +118,13 @@ struct SettingsView: View {
             consumePendingDestination()
         }
         .onDisappear { isOnScreen = false }
+        // Back to the root (what the old `.id` rebuild did): first page on wide screens, list on phones.
+        .onChange(of: resetID) {
+            selection = horizontalSizeClass == .regular ? .currency : nil
+            showsPayTypeWheel = false
+            showsCurrencyWheel = false
+            focusedField = nil
+        }
         // Only the visible Settings consumes a request (a kept-alive tab copy must not take it).
         .onChange(of: router.requestID) {
             if isOnScreen { consumePendingDestination() }

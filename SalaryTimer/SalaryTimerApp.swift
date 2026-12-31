@@ -141,8 +141,9 @@ struct RootTabView: View {
             }
 
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                SettingsView()
-                    .id(settingsResetID)
+                // Reset by state, not `.id`: a rebuilt NavigationSplitView inside the tab lost the
+                // floating tab bar's top inset and showed a sidebar toggle (iPad, second visit).
+                SettingsView(resetID: settingsResetID)
                     .toolbar(tabBarVisibility, for: .tabBar)
             }
         }
