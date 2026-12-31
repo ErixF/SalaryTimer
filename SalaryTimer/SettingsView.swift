@@ -194,6 +194,19 @@ struct SettingsView: View {
                 Text("iPhone Duo Special Look applies to iPhone Duo only. Super Minimal Landscape shows only the amount and time in landscape.")
             }
             .listRowBackground(rootRowBackground)
+
+            // App Review 5.1.1(i) / 1.5: privacy policy and developer contact reachable in the app.
+            // Links open in the browser (no in-app networking). They carry no selection tag, so in
+            // the split layout tapping them never changes the selected page. Never locked.
+            Section {
+                linkRow("Privacy Policy", symbol: "hand.raised.fill", color: .blue,
+                        url: URL(string: "https://github.com/ErixF/SalaryTimer/blob/main/docs/privacy.md"))
+                linkRow("Support", symbol: "questionmark.circle.fill", color: .gray,
+                        url: URL(string: "https://github.com/ErixF/SalaryTimer/blob/main/docs/support.md"))
+            } header: {
+                Text("About")
+            }
+            .listRowBackground(rootRowBackground)
         }
         .scrollContentBackground(.hidden)
         .background { ScreenBackground().ignoresSafeArea() }
@@ -219,6 +232,28 @@ struct SettingsView: View {
                     Text(title)
                 } icon: {
                     SettingsIcon(symbol: symbol, color: color)
+                }
+            }
+        }
+    }
+
+    /// A row that opens a web page in the browser, styled like the other root rows, with an
+    /// outward arrow (as in the Settings app) instead of a chevron.
+    @ViewBuilder
+    private func linkRow(_ title: String, symbol: String, color: Color, url: URL?) -> some View {
+        if let url {
+            Link(destination: url) {
+                LabeledContent {
+                    Image(systemName: "arrow.up.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                } label: {
+                    Label {
+                        Text(title)
+                            .foregroundStyle(.primary)
+                    } icon: {
+                        SettingsIcon(symbol: symbol, color: color)
+                    }
                 }
             }
         }
