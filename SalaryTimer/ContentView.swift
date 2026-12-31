@@ -30,13 +30,18 @@ struct ContentView: View {
     @AppStorage(ProfileKeys.hasArchived) private var hasArchived = false
     /// Set the first time the user confirms Stop & Archive; after that it archives without asking.
     @AppStorage(ProfileKeys.hasConfirmedStop) private var hasConfirmedStop = false
+    #if HIDDEN_TOOLS_1
+    /// Only Hidden Tools uses it here (Show Onboarding / Reset App); onboarding reads its own copy.
     @AppStorage(ProfileKeys.hasSeenWelcome) private var hasSeenWelcome = false
+    #endif
 
     /// Set by Alternative Look's Home, which has no menu: adds a Settings button to the side bar.
     var onOpenSettings: (@MainActor () -> Void)? = nil
 
     // MARK: - Local UI state
+    #if HIDDEN_TOOLS_1
     @State private var showsHiddenTools = false
+    #endif
     /// True when iOS presents bars on the side (Duo outer display, Duo inner landscape).
     /// The action buttons then move into the side bar.
     /// Where iOS prefers a vertical bar in this context (`nil` = none).
@@ -53,8 +58,10 @@ struct ContentView: View {
     private var barsOnSide: Bool {
         verticalEdge != nil || (verticalSizeClass != .compact && sideInset >= minimumSideBarInset)
     }
+    #if HIDDEN_TOOLS_1
     @State private var resetTapCount = 0
     @State private var lastResetTapDate: Date? = nil
+    #endif
     @State private var titleIndex = 0
     @State private var toastMessage: String? = nil
     @State private var toastTask: Task<Void, Never>? = nil
@@ -189,6 +196,7 @@ struct ContentView: View {
                     }
                 }
             }
+            #if HIDDEN_TOOLS_1
             .sheet(isPresented: $showsHiddenTools) {
                 HiddenToolsSheet(
                     hasArchived: $hasArchived,
@@ -197,6 +205,7 @@ struct ContentView: View {
                     onResetApp: { resetApp() }
                 )
             }
+            #endif
             // Undo only applies to the record just saved; starting again retires it.
             .onChange(of: state) { _, newState in
                 guard newState != .idle, toastUndo != nil else { return }
@@ -400,8 +409,9 @@ struct ContentView: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
 
-            // 10 quick taps on the amount open Hidden Tools (works in every layout
-            // except the black landscape view, where a tap shows/hides its button).
+            // Beta builds (HIDDEN_TOOLS = 1): 10 quick taps on the amount open Hidden Tools (works
+            // in every layout except the black landscape view, where a tap shows/hides its button).
+            // App Store builds (HIDDEN_TOOLS = 0) have no tap handler at all.
             Text(amountText(amount))
                 .font(.system(size: amountSize * heroScale, weight: .heavy, design: .rounded))
                 .monospacedDigit()
@@ -410,8 +420,10 @@ struct ContentView: View {
                 .foregroundStyle(.primary)
                 .contentTransition(.numericText(value: amount))
                 .animation(.snappy, value: amount)
+                #if HIDDEN_TOOLS_1
                 .contentShape(Rectangle())
                 .onTapGesture(perform: registerHiddenResetTap)
+                #endif
 
             // Quiet supporting line; the amount above is the only loud element.
             Text(ValueLabels.perSecond(earningPerSecond, symbol: currencySymbol))
@@ -760,6 +772,9 @@ struct ContentView: View {
 
     // MARK: - Hidden reset
 
+    #if HIDDEN_TOOLS_1
+    #warning("HIDDEN_TOOLS is 1: beta build. Do not submit it to the App Store.")
+
     private func registerHiddenResetTap() {
         let now = Date()
         if let lastResetTapDate, now.timeIntervalSince(lastResetTapDate) <= 0.8 {
@@ -800,6 +815,7 @@ struct ContentView: View {
         resetTapCount = 0
         lastResetTapDate = nil
     }
+    #endif
 }
 
 // MARK: - Components
@@ -866,8 +882,9 @@ struct StateChip: View {
     }
 }
 
-/// Opened by 10 quick taps on the big amount. Available in every build, App Store included.
-/// Stays open until closed with X.
+#if HIDDEN_TOOLS_1
+/// Opened by 10 quick taps on the big amount. Compiled only into beta builds (`HIDDEN_TOOLS = 1`);
+/// App Store builds (`HIDDEN_TOOLS = 0`) leave it out. Stays open until closed with X.
 private struct HiddenToolsSheet: View {
     @Binding var hasArchived: Bool
     @Binding var hasSeenWelcome: Bool
@@ -899,7 +916,7 @@ private struct HiddenToolsSheet: View {
                         .foregroundStyle(.green)
                 }
 
-                // Testing tools: shown in every build.
+                // Testing tools: shown in every build that has Hidden Tools (HIDDEN_TOOLS = 1).
                 Section {
                     Button("Show First-Use Hint", systemImage: "lightbulb") {
                         hasArchived = false
@@ -974,6 +991,7 @@ private struct HiddenToolsSheet: View {
         .interactiveDismissDisabled()
     }
 }
+#endif
 
 /// Landscape meter on black (phone landscape, Duo outer landscape). Two looks share one button
 /// (Start / Pause / Resume, bottom-right, hidden after a few seconds, tap anywhere to bring it back):

@@ -394,7 +394,9 @@ final class SalaryTimerStore {
         startOrUpdateLiveActivity(at: .now)
     }
 
+    #if HIDDEN_TOOLS_1
     /// Hidden full reset: saves any metered time, then returns to Idle and ends all Live Activities.
+    /// Only Hidden Tools' Reset App calls it, so it's compiled only into beta builds.
     func resetAll(in context: ModelContext, at now: Date = .now) {
         if state == .running { pause(at: now) }
         if let session = makeSession(endDate: now) {
@@ -403,6 +405,7 @@ final class SalaryTimerStore {
         clearSession()
         endAllLiveActivities()
     }
+    #endif
 
     private func makeSession(endDate: Date) -> SalarySession? {
         guard lockedDuration > 0 else { return nil }

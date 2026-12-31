@@ -8,8 +8,9 @@
 import SwiftUI
 import SwiftData
 
-/// Sample records for checking Records grouping, totals, and the section index. Offered in every
-/// build from Hidden Tools.
+#if HIDDEN_TOOLS_1
+/// Sample records for checking Records grouping, totals, and the section index. Offered from
+/// Hidden Tools, so only compiled into beta builds (`HIDDEN_TOOLS = 1`).
 /// Sample ids are remembered so they can be removed without touching real sessions.
 enum DebugSampleData {
     private static let idsKey = "debug.sampleRecordIDs"
@@ -69,3 +70,4 @@ enum DebugSampleData {
         UserDefaults.standard.stringArray(forKey: idsKey) ?? []
     }
 }
+#endif
